@@ -347,11 +347,37 @@
         <button type="button" class="btn btn-warning" onclick="sendBulkTuitionZalo()"><i class="bi bi-megaphone"></i> Nhắc phí hàng loạt</button>
       </div>
       <div id="hp-summary-bar" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:12px;"></div>
-      <div class="table-responsive">
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng thu học phí theo tháng">
         <table>
           <thead><tr><th>Mã HS</th><th>Học sinh &amp; Liên hệ</th><th>Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
           <tbody id="hp-table-body"></tbody>
         </table>
+      </div>
+
+      <div class="sub-card" style="margin-top:18px;">
+        <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
+          <h3 style="font-size:16px;margin:0;color:var(--ap-navy-deep);"><i class="bi bi-clock-history"></i> Lịch sử đóng tiền (Tuition &amp; TuitionRecords)</h3>
+          <div class="flex flex-wrap gap-2">
+            <select id="hp-hist-scope" onchange="loadTuitionHistory()">
+              <option value="all">Toàn bộ các tháng</option>
+              <option value="month">Chỉ tháng đang chọn</option>
+            </select>
+            <select id="hp-hist-method" onchange="loadTuitionHistory()">
+              <option value="">Mọi hình thức</option>
+              <option value="TM">Tiền mặt (TM)</option>
+              <option value="CK">Chuyển khoản (CK)</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" onclick="loadTuitionHistory()"><i class="bi bi-arrow-clockwise"></i> Tải lịch sử</button>
+            <button type="button" class="btn btn-sm btn-success" onclick="exportTuitionHistoryExcel()"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
+          </div>
+        </div>
+        <div id="hp-hist-summary" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:10px;"></div>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng lịch sử đóng tiền">
+          <table>
+            <thead><tr><th>Kỳ phí</th><th>Học sinh &amp; Lớp</th><th>Số tiền</th><th>Hình thức</th><th>Ngày thu</th><th>Nguồn</th></tr></thead>
+            <tbody id="hp-hist-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -489,24 +515,55 @@
         </div>
 
         <div class="sub-card" style="margin-top:0;">
-          <h3 style="font-size:16px;margin-bottom:10px;"><i class="bi bi-calendar3"></i> Quản lý Thời khóa biểu (90 phút/buổi)</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
+            <h3 style="font-size:16px;margin:0;"><i class="bi bi-calendar3"></i> Quản lý Thời khóa biểu (90 phút/buổi)</h3>
+            <button type="button" class="btn btn-xs btn-outline" onclick="loadAdminSchedules()"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+          </div>
+          <input type="hidden" id="sc-edit-id">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
             <select id="sc-khoi"></select>
             <select id="sc-lop"></select>
+            <select id="sc-status">
+              <option value="Đang nhận HS">Đang nhận HS</option>
+              <option value="Đã đủ sĩ số">Đã đủ sĩ số</option>
+              <option value="Tạm dừng">Tạm dừng</option>
+            </select>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <input type="text" id="sc-thu" placeholder="Buổi 1 - Thứ (VD: Thứ 3)">
-            <input type="text" id="sc-gio" placeholder="Giờ bắt đầu (VD: 17:30)">
+            <select id="sc-thu">
+              <option value="">-- Buổi 1: Chọn thứ (*) --</option>
+              <option value="Thứ 2">Thứ 2</option><option value="Thứ 3">Thứ 3</option><option value="Thứ 4">Thứ 4</option>
+              <option value="Thứ 5">Thứ 5</option><option value="Thứ 6">Thứ 6</option><option value="Thứ 7">Thứ 7</option><option value="Chủ nhật">Chủ nhật</option>
+            </select>
+            <input type="time" id="sc-gio" value="17:30" title="Giờ bắt đầu Buổi 1">
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <input type="text" id="sc-thu-2" placeholder="Buổi 2 - Thứ (tùy chọn)">
-            <input type="text" id="sc-gio-2" placeholder="Giờ bắt đầu (VD: 17:30)">
+            <select id="sc-thu-2">
+              <option value="">-- Buổi 2: (Tùy chọn) --</option>
+              <option value="Thứ 2">Thứ 2</option><option value="Thứ 3">Thứ 3</option><option value="Thứ 4">Thứ 4</option>
+              <option value="Thứ 5">Thứ 5</option><option value="Thứ 6">Thứ 6</option><option value="Thứ 7">Thứ 7</option><option value="Chủ nhật">Chủ nhật</option>
+            </select>
+            <input type="time" id="sc-gio-2" value="17:30" title="Giờ bắt đầu Buổi 2">
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <select id="sc-thu-3">
+              <option value="">-- Buổi 3: (Tùy chọn) --</option>
+              <option value="Thứ 2">Thứ 2</option><option value="Thứ 3">Thứ 3</option><option value="Thứ 4">Thứ 4</option>
+              <option value="Thứ 5">Thứ 5</option><option value="Thứ 6">Thứ 6</option><option value="Thứ 7">Thứ 7</option><option value="Chủ nhật">Chủ nhật</option>
+            </select>
+            <input type="time" id="sc-gio-3" value="17:30" title="Giờ bắt đầu Buổi 3">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
             <input type="text" id="sc-phong" placeholder="Phòng học (VD: Phòng 1)">
             <input type="text" id="sc-gv" placeholder="Giáo viên (VD: Thầy Hải)">
           </div>
-          <button type="button" class="btn btn-primary btn-sm" style="margin-bottom:12px;" onclick="saveAdminSchedule()">Lưu lịch học</button>
+          <div style="margin-bottom:10px;">
+            <input type="text" id="sc-note" placeholder="Ghi chú lịch học (nếu có)...">
+          </div>
+          <div class="flex flex-wrap gap-2" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveAdminSchedule()"><i class="bi bi-floppy"></i> Lưu lịch học</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetScheduleForm()">Nhập mới</button>
+          </div>
           <div id="schedule-admin-list" style="display:grid;gap:8px;"></div>
         </div>
       </div>
@@ -751,6 +808,24 @@
           <button type="submit" class="btn btn-primary">Lưu học sinh</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div id="modal-tuition-history" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="flex items-center justify-between" style="margin-bottom:10px;">
+        <div>
+          <h3 id="tui-hist-modal-title" style="color:var(--ap-navy-deep);">Lịch sử đóng học phí</h3>
+          <div id="tui-hist-modal-summary" class="text-xs text-muted mt-1"></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeTuitionHistoryModal()">Đóng</button>
+      </div>
+      <div class="table-responsive" style="max-height:60vh;">
+        <table>
+          <thead><tr><th>Kỳ học phí</th><th>Số tiền</th><th>Hình thức</th><th>Thời gian ghi nhận</th><th>Mã phiếu / Nguồn</th></tr></thead>
+          <tbody id="tui-hist-modal-body"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 

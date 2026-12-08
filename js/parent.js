@@ -86,8 +86,10 @@ function clearParentWorkspace_() {
 
 function activateParentTab_(service) {
   CURRENT_PARENT_SERVICE = service;
-  document.querySelectorAll('[data-parent-service]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.parentService === service);
+  document.querySelectorAll('[data-parent-service], [data-service]').forEach(btn => {
+    const val = btn.dataset.parentService || btn.dataset.service || '';
+    const norm = val === 'register' ? 'registration' : val;
+    btn.classList.toggle('active', norm === service);
   });
 }
 
@@ -97,6 +99,7 @@ function updateParentChatFormVisibility_(service) {
 }
 
 function selectParentService(service) {
+  if (service === 'register') service = 'registration';
   service = ['home', 'lookup', 'documents', 'schedule', 'registration'].includes(service) ? service : 'home';
   activateParentTab_(service);
   updateParentChatFormVisibility_(service);
@@ -260,11 +263,12 @@ function renderVerifiedParentCard(s) {
       }).join('')
     : '<tr><td colspan="4" style="text-align:center;color:#64748B">Chưa có điểm kiểm tra.</td></tr>';
 
-  const paid = Array.isArray(s.tuition?.paid) ? s.tuition.paid : [];
+  const history = Array.isArray(s.tuition?.history) && s.tuition.history.length ? s.tuition.history : null;
+  const paid = history || (Array.isArray(s.tuition?.paid) ? s.tuition.paid : []);
   const unpaid = Array.isArray(s.tuition?.unpaid) ? s.tuition.unpaid : [];
   const paidHtml = paid.length
-    ? paid.map(x => `<div class="tuition-item"><span><i class="bi bi-check-circle-fill" style="color:#047857"></i> ${escapeHtml(x.label || x.key || '')}</span><span><b>${Number(x.amount || 0).toLocaleString('vi-VN')}đ</b><br><span class="mini-note">${escapeHtml(String(x.paid_at || '').split(' ')[0] || '')}</span></span></div>`).join('')
-    : '<div class="mini-note">Chưa có tháng đã đóng trong năm học đang xem.</div>';
+    ? paid.map(x => `<div class="tuition-item"><span><i class="bi bi-check-circle-fill" style="color:#047857"></i> Tháng ${escapeHtml(x.label || x.key || '')}${x.method ? ` <span class="badge badge-muted">${x.method === 'CK' ? 'CK' : 'TM'}</span>` : ''}</span><span><b>${Number(x.amount || 0).toLocaleString('vi-VN')}đ</b><br><span class="mini-note">${escapeHtml(String(x.paid_at || '').split(' ')[0] || '')}</span></span></div>`).join('')
+    : '<div class="mini-note">Chưa có lịch sử đóng học phí được ghi nhận.</div>';
   const unpaidHtml = unpaid.length
     ? unpaid.map(x => `<div class="tuition-item"><span><span class="badge badge-warn">Chưa đóng</span> ${escapeHtml(x.label || x.key || '')}</span><b>${Number(x.amount || 0).toLocaleString('vi-VN')}đ</b></div>`).join('')
     : '<div class="mini-note" style="color:#047857"><i class="bi bi-check-circle-fill"></i> Không có tháng chưa đóng.</div>';
@@ -274,7 +278,7 @@ function renderVerifiedParentCard(s) {
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-calendar-week"></i> Lịch học hiện tại</div>${scheduleHtml}</div>
     <div class="student-report-section"><div class="student-mini-stats"><div class="student-mini-stat blue"><span>Tổng số buổi</span><strong>${Number(att.total_sessions || 0)}</strong></div><div class="student-mini-stat warn"><span>Số buổi vắng</span><strong>${Number(att.total_absent || 0)}</strong></div><div class="student-mini-stat violet"><span>${avg !== null ? 'Điểm trung bình' : 'Điểm mới nhất'}</span><strong>${escapeHtml(scoreMetric)}</strong></div></div></div>
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-graph-up-arrow"></i> Bảng điểm &amp; Nhận xét</div><div class="table-responsive"><table style="min-width:460px;"><thead><tr><th>Ngày</th><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
-    <div class="student-report-section"><div class="student-section-title"><i class="bi bi-wallet2"></i> Học phí</div><div class="tuition-grid"><div class="tuition-panel tuition-paid"><h4><i class="bi bi-check-circle-fill"></i> Đã đóng</h4>${paidHtml}</div><div class="tuition-panel tuition-unpaid"><h4><i class="bi bi-bell"></i> Chưa đóng</h4>${unpaidHtml}</div></div></div>
+    <div class="student-report-section"><div class="student-section-title"><i class="bi bi-wallet2"></i> Lịch sử đóng học phí &amp; Công nợ</div><div class="tuition-grid"><div class="tuition-panel tuition-paid"><h4><i class="bi bi-check-circle-fill"></i> Lịch sử đã đóng (${paid.length})</h4>${paidHtml}</div><div class="tuition-panel tuition-unpaid"><h4><i class="bi bi-bell"></i> Chưa đóng (${unpaid.length})</h4>${unpaidHtml}</div></div></div>
   </div>`;
   addChatBubble(html, 'bot', true);
 }
@@ -430,31 +434,48 @@ async function showScheduleChoices() {
   CHAT_STATE.mode = 'schedule';
   setParentWorkspaceHtml_(`
     <div>
-      <h3 style="font-size:20px;color:#072042;font-weight:800;"><i class="bi bi-calendar3" style="color:#0f766e;"></i> Thời khóa biểu Trung tâm</h3>
-      <p class="mini-note">Chọn khối để xem tất cả các lớp. Mỗi buổi học kéo dài 1 giờ 30 phút.</p>
-      <div class="schedule-grade-pills">${KHOI.map(k => `<button data-schedule-grade="${k}" onclick="loadPublicSchedule('${k}')">Khối ${k}</button>`).join('')}</div>
-      <div id="public-schedule-results" class="portal-empty-state"><i class="bi bi-hand-index-thumb"></i>Chọn một khối để xem lịch học.</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h3 style="font-size:20px;color:#072042;font-weight:800;"><i class="bi bi-calendar3" style="color:#0f766e;"></i> Thời khóa biểu Trung tâm</h3>
+          <p class="mini-note">Xem tất cả các lớp hoặc lọc theo từng khối. Mỗi buổi học kéo dài 1 giờ 30 phút.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadPublicSchedule('all', true)"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+      </div>
+      <div class="schedule-grade-pills">
+        <button class="active" data-schedule-grade="all" onclick="loadPublicSchedule('all')">Tất cả khối</button>
+        ${KHOI.map(k => `<button data-schedule-grade="${k}" onclick="loadPublicSchedule('${k}')">Khối ${k}</button>`).join('')}
+      </div>
+      <div id="public-schedule-results" class="portal-empty-state"><i class="bi bi-hourglass-split"></i>Đang tải thời khóa biểu các lớp...</div>
     </div>
   `);
-  loadPublicBootstrap_(false).catch(() => {});
+  await loadPublicSchedule('all', false);
 }
 
-async function loadPublicSchedule(grade = '') {
-  grade = String(grade || '').trim();
-  if (!KHOI.map(String).includes(grade)) return showScheduleChoices();
-  document.querySelectorAll('[data-schedule-grade]').forEach(b => b.classList.toggle('active', b.dataset.scheduleGrade === grade));
+async function loadPublicSchedule(grade = 'all', forceRefresh = false) {
+  grade = String(grade || 'all').trim();
+  const isAll = grade === 'all' || !KHOI.map(String).includes(grade);
+  const activeKey = isAll ? 'all' : grade;
+  document.querySelectorAll('[data-schedule-grade]').forEach(b => b.classList.toggle('active', b.dataset.scheduleGrade === activeKey));
   try {
-    const boot = await withTyping_(() => loadPublicBootstrap_(false));
-    let rows = (Array.isArray(boot?.schedules) ? boot.schedules : []).filter(x => String(x.grade) === grade);
-    if (!rows.length) {
-      const r = await callAPI('getPublicSchedule', { grade }, 'GET');
-      rows = Array.isArray(r.data) ? r.data : [];
+    let boot = await withTyping_(() => loadPublicBootstrap_(forceRefresh));
+    if (!forceRefresh && (!Array.isArray(boot?.schedules) || !boot.schedules.length)) {
+      boot = await loadPublicBootstrap_(true);
+    }
+    let rows = Array.isArray(boot?.schedules) ? boot.schedules : [];
+    if (!isAll) {
+      rows = rows.filter(x => String(x.grade) === grade);
+      if (!rows.length) {
+        const r = await callAPI('getPublicSchedule', { grade }, 'GET');
+        rows = Array.isArray(r.data) ? r.data : [];
+      }
     }
     const target = document.getElementById('public-schedule-results');
     if (!target) return;
     if (!rows.length) {
       target.className = 'portal-empty-state';
-      target.innerHTML = `<i class="bi bi-calendar-x"></i>Hiện chưa cập nhật thời khóa biểu Khối ${escapeHtml(grade)}.`;
+      target.innerHTML = isAll
+        ? `<i class="bi bi-calendar-x"></i><b>Hiện chưa có lịch học nào trong Google Sheet (sheet Schedules đang trống).</b><div class="mini-note" style="margin-top:6px;">Giáo viên vui lòng vào Cổng Quản trị → Phát TL &amp; Lịch học để thêm thời khóa biểu cho các lớp.</div>`
+        : `<i class="bi bi-calendar-x"></i>Hiện chưa cập nhật thời khóa biểu Khối ${escapeHtml(grade)}.`;
       return;
     }
     target.className = 'schedule-card-grid';

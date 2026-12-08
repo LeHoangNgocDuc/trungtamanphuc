@@ -136,7 +136,7 @@ async function changeTab(tabId, btnEl) {
   } else if (tabId === 'ds') {
     if (typeof loadScoreClass === 'function') await loadScoreClass();
   } else if (tabId === 'hp') {
-    await Promise.all([loadTuitionStatus(), loadTuitionAutoStatus()]);
+    await Promise.all([loadTuitionStatus(), loadTuitionAutoStatus(), loadTuitionHistory()]);
   } else if (tabId === 'lib') {
     if (typeof initAdminDocumentsTab === 'function') await initAdminDocumentsTab();
   } else if (tabId === 'tl') {
@@ -245,6 +245,7 @@ function renderStudentsTable() {
           <td class="text-xs text-muted">${escapeHtml(s.note || '—')}</td>
           <td class="text-right">
             <div class="row-actions">
+              <button class="btn btn-sm btn-secondary" onclick="openStudentTuitionHistory('${escapeJsSingle(s.student_id)}','${escapeJsSingle(s.name)}')">Lịch sử phí</button>
               <button class="btn btn-sm btn-outline" onclick="openStudentModal(decodeURIComponent('${encoded}'))">Sửa</button>
               <button class="btn btn-sm btn-danger-ghost" onclick="confirmDeleteStudent('${escapeJsSingle(s.student_id)}','${escapeJsSingle(s.name)}')">Xóa</button>
             </div>
@@ -462,15 +463,23 @@ async function loadTuitionStatus() {
   const tbody = document.getElementById('hp-table-body');
   if (!tbody) return;
 
-  if (!className && term.length < 2) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Chọn Lớp cụ thể hoặc nhập từ 2 ký tự tìm kiếm để hiển thị danh sách thu học phí.</td></tr>';
-    return;
-  }
-
   tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Đang tải bảng học phí...</td></tr>';
   try {
-    const res = await callAPI('getPaymentStatus', { month, year, grade, className, term }, 'GET');
+    const showAll = (!className && term.length < 2) ? '1' : '0';
+    const res = await callAPI('getPaymentStatus', { month, year, grade, className, term, show_all: showAll }, 'GET');
     let rows = Array.isArray(res?.data) ? res.data : [];
+
+    // Fallback neu GAS Staging chua cap nhat getPaymentStatus ban moi (chi tra khi co className)
+    if (!rows.length && !className && term.length < 2) {
+      try {
+        const bRes = await callAPI('getReportBundle', { month, year, grade, className: '' }, 'GET');
+        const stat = bRes?.data?.statistics || {};
+        const paidRows = (stat.paid_list || []).map(x => ({ ...x, is_paid: true }));
+        const unpaidRows = (stat.unpaid_list || []).map(x => ({ ...x, amount: x.expected_fee, custom_fee: x.expected_fee, is_paid: false }));
+        rows = [...unpaidRows, ...paidRows];
+      } catch (_e) { /* keep rows empty */ }
+    }
+
     if (statusFilter === 'PAID') rows = rows.filter(r => r.is_paid);
     if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid);
     window.currentTuitionRows = rows;
@@ -509,6 +518,7 @@ async function loadTuitionStatus() {
           <td class="text-xs text-muted">${escapeHtml(r.paid_at || '—')}</td>
           <td class="text-right">
             <div class="row-actions">
+              <button class="btn btn-sm btn-outline" onclick="openStudentTuitionHistory('${escapeJsSingle(r.student_id)}','${escapeJsSingle(r.name)}')">Lịch sử</button>
               ${!paid ? `
                 <button class="btn btn-sm btn-primary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','TM',${amount})">Thu TM</button>
                 <button class="btn btn-sm btn-secondary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','CK',${amount})">Thu CK</button>
@@ -525,6 +535,152 @@ async function loadTuitionStatus() {
   }
 }
 
+window.currentTuitionHistoryItems = [];
+
+async function loadTuitionHistory() {
+  const month = document.getElementById('hp-month')?.value || '';
+  const year = document.getElementById('hp-year')?.value || '';
+  const grade = document.getElementById('hp-filter-khoi')?.value || '';
+  const className = document.getElementById('hp-filter-lop')?.value || '';
+  const term = document.getElementById('hp-search-term')?.value.trim() || '';
+  const scope = document.getElementById('hp-hist-scope')?.value || 'all';
+  const method = document.getElementById('hp-hist-method')?.value || '';
+  const tbody = document.getElementById('hp-hist-body');
+  const sumEl = document.getElementById('hp-hist-summary');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Đang tải lịch sử đóng tiền...</td></tr>';
+
+  try {
+    let data = null;
+    try {
+      const res = await callAPI('getTuitionHistory', {
+        grade,
+        className,
+        month: scope === 'month' ? month : '',
+        year: scope === 'month' ? year : '',
+        method,
+        term,
+        limit: 300
+      }, 'GET');
+      data = res?.data;
+    } catch (apiErr) {
+      // Fallback sang getReportBundle cua thang dang chon neu GAS Staging chua cap nhat getTuitionHistory
+      if (!/ACTION_NOT_FOUND|không hỗ trợ|không tồn tại/i.test(String(apiErr?.message || ''))) throw apiErr;
+      const bRes = await callAPI('getReportBundle', { month, year, grade, className }, 'GET');
+      const paid = bRes?.data?.statistics?.paid_list || [];
+      const filtered = paid.filter(p => (!method || String(p.method || '').toUpperCase() === method) && (!term || `${p.student_id} ${p.name}`.toLowerCase().includes(term.toLowerCase())));
+      data = {
+        total: filtered.length,
+        total_amount: filtered.reduce((s, x) => s + Number(x.amount || 0), 0),
+        cash_total: filtered.filter(x => x.method === 'TM').reduce((s, x) => s + Number(x.amount || 0), 0),
+        transfer_total: filtered.filter(x => x.method === 'CK').reduce((s, x) => s + Number(x.amount || 0), 0),
+        items: filtered.map(x => ({
+          student_id: x.student_id, name: x.name, class_info: x.class_info,
+          period_label: `${month}/${year}`, amount: x.amount, method: x.method, paid_at: x.paid_at, source: 'Tuition (Tháng hiện tại)'
+        }))
+      };
+    }
+
+    const items = Array.isArray(data?.items) ? data.items : [];
+    window.currentTuitionHistoryItems = items;
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <span>Số phiếu thu: <strong>${data?.total ?? items.length}</strong></span>
+        <span>Tổng đã thu: <strong class="text-success">${formatMoneyVN(data?.total_amount || 0)}</strong></span>
+        <span>Tiền mặt: <strong>${formatMoneyVN(data?.cash_total || 0)}</strong></span>
+        <span>Chuyển khoản: <strong>${formatMoneyVN(data?.transfer_total || 0)}</strong></span>`;
+    }
+
+    if (!items.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Chưa ghi nhận giao dịch đóng tiền nào khớp bộ lọc.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = items.map(it => `
+      <tr>
+        <td><span class="badge badge-info">T${escapeHtml(it.period_label || '')}</span></td>
+        <td>
+          <div class="fw-700">${escapeHtml(it.name || it.student_id)}</div>
+          <div class="text-xs text-muted">${escapeHtml(it.student_id)} ${it.class_info ? `• ${escapeHtml(it.class_info)}` : ''}</div>
+        </td>
+        <td><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+        <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
+        <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
+        <td class="text-xs text-muted">${escapeHtml(it.source || 'Tuition')}</td>
+      </tr>`).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function exportTuitionHistoryExcel() {
+  const items = window.currentTuitionHistoryItems || [];
+  if (!items.length) {
+    showToast('Chưa có dữ liệu lịch sử đóng tiền để xuất Excel.', 'warning');
+    return;
+  }
+  const XLSX = await ensureXlsxLib();
+  const wsData = [
+    ['STT', 'Ky_Phi', 'Ma_HS', 'Ho_Ten', 'Lop', 'So_Tien', 'Hinh_Thuc', 'Ngay_Thu', 'Nguon'],
+    ...items.map((x, i) => [i + 1, x.period_label || '', x.student_id, x.name, x.class_info || '', Number(x.amount || 0), x.method || '', x.paid_at || '', x.source || ''])
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  XLSX.utils.book_append_sheet(wb, ws, 'LichSuHocPhi');
+  XLSX.writeFile(wb, `LichSu_HocPhi_${todayLocalISO()}.xlsx`);
+  showToast(`Đã xuất ${items.length} dòng lịch sử đóng tiền ra Excel!`);
+}
+
+async function openStudentTuitionHistory(studentId, studentName) {
+  const modal = document.getElementById('modal-tuition-history');
+  const titleEl = document.getElementById('tui-hist-modal-title');
+  const sumEl = document.getElementById('tui-hist-modal-summary');
+  const tbody = document.getElementById('tui-hist-modal-body');
+  if (!modal || !tbody) return;
+
+  if (titleEl) titleEl.textContent = `Lịch sử đóng học phí: ${studentName || studentId} (${studentId})`;
+  if (sumEl) sumEl.textContent = 'Đang tải dữ liệu...';
+  tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Đang tải lịch sử...</td></tr>';
+  modal.style.display = 'flex';
+
+  try {
+    let items = [];
+    let totalAmount = 0;
+    try {
+      const res = await callAPI('getTuitionHistory', { student_id: studentId, limit: 200 }, 'GET');
+      items = res?.data?.items || [];
+      totalAmount = Number(res?.data?.total_amount || 0);
+    } catch (e) {
+      if (!/ACTION_NOT_FOUND|không hỗ trợ|không tồn tại/i.test(String(e?.message || ''))) throw e;
+      const year = Number(new Date().getFullYear());
+      const sit = await callAPI('getStudentSituationReport', { student_id: studentId, year, months: '1,2,3,4,5,6,7,8,9,10,11,12' }, 'GET');
+      const paid = (sit?.data?.[0]?.paid_periods) || [];
+      items = paid.map(p => ({ period_label: p.label, amount: p.amount, method: p.method, paid_at: p.paid_at, tuition_id: p.key, source: 'Tuition' }));
+      totalAmount = items.reduce((s, x) => s + Number(x.amount || 0), 0);
+    }
+
+    if (sumEl) sumEl.innerHTML = `Tổng số kỳ đã đóng: <strong>${items.length}</strong> • Tổng tiền: <strong class="text-success">${formatMoneyVN(totalAmount)}</strong>`;
+    tbody.innerHTML = !items.length
+      ? '<tr><td colspan="5" class="text-center text-muted py-4">Chưa có giao dịch đóng học phí nào của học sinh này.</td></tr>'
+      : items.map(it => `
+        <tr>
+          <td><span class="badge badge-info">Tháng ${escapeHtml(it.period_label || '')}</span></td>
+          <td><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+          <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
+          <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
+          <td class="text-xs text-muted">${escapeHtml(it.tuition_id || '')} ${it.source ? `(${escapeHtml(it.source)})` : ''}</td>
+        </tr>`).join('');
+  } catch (err) {
+    if (sumEl) sumEl.textContent = '';
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-3">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function closeTuitionHistoryModal() {
+  const modal = document.getElementById('modal-tuition-history');
+  if (modal) modal.style.display = 'none';
+}
+
 async function markStudentPaid(studentId, method, defaultAmount) {
   const month = document.getElementById('hp-month')?.value;
   const year = document.getElementById('hp-year')?.value;
@@ -535,7 +691,7 @@ async function markStudentPaid(studentId, method, defaultAmount) {
     await callAPI('markAsPaid', { id: studentId, month, year, method, amount: defaultAmount }, 'POST');
     clearClientApiCache();
     showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${studentId}.`);
-    await Promise.all([loadTuitionStatus(), loadDashboardStats()]);
+    await Promise.all([loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()]);
   } catch (err) {
     showError(err);
   } finally {
@@ -792,10 +948,10 @@ async function loadAdminSchedules() {
     const items = Array.isArray(res?.data) ? res.data : [];
     window.currentAdminSchedules = items;
     if (!items.length) {
-      container.innerHTML = '<div class="text-sm text-muted">Chưa có lịch học nào.</div>';
+      container.innerHTML = '<div class="text-sm text-muted">Chưa có lịch học nào trong sheet Schedules. Hãy chọn Khối/Lớp, Thứ &amp; Giờ bắt đầu ở trên rồi bấm "Lưu lịch học".</div>';
       return;
     }
-    container.innerHTML = items.map(sc => {
+    container.innerHTML = items.map((sc, idx) => {
       const sesText = Array.isArray(sc.sessions) && sc.sessions.length
         ? sc.sessions.map(b => `${b.day} (${b.start_time}${b.end_time ? '-' + b.end_time : ''})`).join(' • ')
         : `${sc.days_time || ''} ${sc.start_time || ''}`;
@@ -804,9 +960,12 @@ async function loadAdminSchedules() {
           <div>
             <span class="badge badge-primary">${escapeHtml(sc.class_info || ('K' + sc.grade + '-' + sc.class))}</span>
             <strong class="ml-2">${escapeHtml(sesText)}</strong>
-            <div class="text-xs text-muted mt-1">${escapeHtml(sc.room || '')} ${sc.teacher ? `• GV: ${escapeHtml(sc.teacher)}` : ''} • ${escapeHtml(sc.status || '')}</div>
+            <div class="text-xs text-muted mt-1">${escapeHtml(sc.room || 'Chưa rõ phòng')} ${sc.teacher ? `• GV: ${escapeHtml(sc.teacher)}` : ''} • ${escapeHtml(sc.status || 'Đang nhận HS')}</div>
           </div>
-          <button class="btn btn-sm btn-danger-ghost" onclick="deleteAdminSchedule('${escapeJsSingle(sc.schedule_id || '')}')">Xóa</button>
+          <div class="row-actions">
+            <button type="button" class="btn btn-sm btn-outline" onclick="editAdminSchedule(${idx})">Sửa</button>
+            <button type="button" class="btn btn-sm btn-danger-ghost" onclick="deleteAdminSchedule('${escapeJsSingle(sc.schedule_id || '')}')">Xóa</button>
+          </div>
         </div>`;
     }).join('');
   } catch (err) {
@@ -814,31 +973,74 @@ async function loadAdminSchedules() {
   }
 }
 
+function editAdminSchedule(idx) {
+  const sc = (window.currentAdminSchedules || [])[idx];
+  if (!sc) return;
+  if (document.getElementById('sc-edit-id')) document.getElementById('sc-edit-id').value = sc.schedule_id || '';
+  const kEl = document.getElementById('sc-khoi');
+  if (kEl) {
+    kEl.value = String(sc.grade || '');
+    updateLop('sc-khoi', 'sc-lop');
+  }
+  const lEl = document.getElementById('sc-lop');
+  if (lEl) lEl.value = sc.class || '';
+  if (document.getElementById('sc-status')) document.getElementById('sc-status').value = sc.status || 'Đang nhận HS';
+  if (document.getElementById('sc-phong')) document.getElementById('sc-phong').value = sc.room || '';
+  if (document.getElementById('sc-gv')) document.getElementById('sc-gv').value = sc.teacher || '';
+  if (document.getElementById('sc-note')) document.getElementById('sc-note').value = sc.note || '';
+
+  const sessions = Array.isArray(sc.sessions) ? sc.sessions : [];
+  const slots = [
+    { d: 'sc-thu', t: 'sc-gio', s: sessions[0] },
+    { d: 'sc-thu-2', t: 'sc-gio-2', s: sessions[1] },
+    { d: 'sc-thu-3', t: 'sc-gio-3', s: sessions[2] }
+  ];
+  slots.forEach(sl => {
+    const dEl = document.getElementById(sl.d);
+    const tEl = document.getElementById(sl.t);
+    if (dEl) dEl.value = sl.s?.day || '';
+    if (tEl) tEl.value = sl.s?.start_time || '17:30';
+  });
+  showToast(`Đang chỉnh sửa thời khóa biểu lớp ${sc.class_info || ''}.`);
+}
+
+function resetScheduleForm() {
+  if (document.getElementById('sc-edit-id')) document.getElementById('sc-edit-id').value = '';
+  ['sc-thu', 'sc-thu-2', 'sc-thu-3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['sc-gio', 'sc-gio-2', 'sc-gio-3'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '17:30'; });
+  ['sc-phong', 'sc-gv', 'sc-note'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+}
+
 async function saveAdminSchedule() {
+  const scheduleId = document.getElementById('sc-edit-id')?.value.trim() || '';
   const grade = document.getElementById('sc-khoi')?.value;
   const className = document.getElementById('sc-lop')?.value;
-  const day = document.getElementById('sc-thu')?.value.trim();
-  const startTime = document.getElementById('sc-gio')?.value.trim();
-  const day2 = document.getElementById('sc-thu-2')?.value.trim();
-  const startTime2 = document.getElementById('sc-gio-2')?.value.trim();
-  const sessions = [];
-  if (day && startTime) sessions.push({ day, start_time: startTime });
-  if (day2 && startTime2) sessions.push({ day: day2, start_time: startTime2 });
+  const pairs = [
+    { day: document.getElementById('sc-thu')?.value.trim(), start_time: document.getElementById('sc-gio')?.value.trim() },
+    { day: document.getElementById('sc-thu-2')?.value.trim(), start_time: document.getElementById('sc-gio-2')?.value.trim() },
+    { day: document.getElementById('sc-thu-3')?.value.trim(), start_time: document.getElementById('sc-gio-3')?.value.trim() }
+  ];
+  const sessions = pairs.filter(x => x.day && x.start_time);
   if (!grade || !className || !sessions.length) {
-    showToast('Vui lòng chọn Khối/Lớp và nhập ít nhất Buổi 1 (Thứ + Giờ bắt đầu HH:MM).', 'warning');
+    showToast('Vui lòng chọn Khối/Lớp và chọn ít nhất Buổi 1 (Thứ + Giờ bắt đầu).', 'warning');
     return;
   }
   loading(true);
   try {
     await callAPI('saveSchedule', {
+      schedule_id: scheduleId,
       grade,
       className,
       sessions,
+      status: document.getElementById('sc-status')?.value || 'Đang nhận HS',
       room: document.getElementById('sc-phong')?.value.trim() || '',
-      teacher: document.getElementById('sc-gv')?.value.trim() || ''
+      teacher: document.getElementById('sc-gv')?.value.trim() || '',
+      note: document.getElementById('sc-note')?.value.trim() || ''
     }, 'POST');
     clearClientApiCache();
-    showToast('Đã lưu lịch học mới!');
+    try { sessionStorage.removeItem('ap_public_bootstrap_v50'); } catch (_e) {}
+    resetScheduleForm();
+    showToast('Đã lưu thời khóa biểu lớp học!');
     loadAdminSchedules();
   } catch (err) {
     showError(err);
@@ -853,6 +1055,7 @@ async function deleteAdminSchedule(scheduleId) {
   try {
     await callAPI('deleteSchedule', { schedule_id: scheduleId }, 'POST');
     clearClientApiCache();
+    try { sessionStorage.removeItem('ap_public_bootstrap_v50'); } catch (_e) {}
     showToast('Đã xóa lịch học.');
     loadAdminSchedules();
   } catch (err) {
