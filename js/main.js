@@ -21,7 +21,6 @@ function initGradeAndClassPairs_() {
     { g: 'hp-filter-khoi', c: 'hp-filter-lop', all: true },
     { g: 'tl-filter-khoi', c: 'tl-filter-lop', all: true },
     { g: 'hw-khoi', c: 'hw-lop', all: false, def: '6' },
-    { g: 'sc-khoi', c: 'sc-lop', all: false, def: '6' },
     { g: 'tk-khoi', c: 'tk-lop', all: true }
   ];
   pairs.forEach(p => {
@@ -35,6 +34,7 @@ function initGradeAndClassPairs_() {
       gradeEl.addEventListener('change', () => updateLop(p.g, p.c));
     }
   });
+  populateGradeSelect('sc-khoi', false, '6');
 }
 
 function initSituationControls_() {

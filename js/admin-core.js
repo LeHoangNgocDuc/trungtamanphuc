@@ -978,10 +978,7 @@ function editAdminSchedule(idx) {
   if (!sc) return;
   if (document.getElementById('sc-edit-id')) document.getElementById('sc-edit-id').value = sc.schedule_id || '';
   const kEl = document.getElementById('sc-khoi');
-  if (kEl) {
-    kEl.value = String(sc.grade || '');
-    updateLop('sc-khoi', 'sc-lop');
-  }
+  if (kEl) kEl.value = String(sc.grade || '');
   const lEl = document.getElementById('sc-lop');
   if (lEl) lEl.value = sc.class || '';
   if (document.getElementById('sc-status')) document.getElementById('sc-status').value = sc.status || 'Đang nhận HS';
@@ -1058,6 +1055,24 @@ async function deleteAdminSchedule(scheduleId) {
     try { sessionStorage.removeItem('ap_public_bootstrap_v50'); } catch (_e) {}
     showToast('Đã xóa lịch học.');
     loadAdminSchedules();
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function refreshDataFromSheet() {
+  loading(true);
+  try {
+    try {
+      await callAPI('refreshServerCache', {}, 'POST');
+    } catch (_e) { /* neu GAS Staging chua cap nhat ham refreshServerCache van tiep tuc xoa cache trinh duyet */ }
+    clearClientApiCache();
+    try { sessionStorage.removeItem('ap_public_bootstrap_v50'); } catch (_e) {}
+    const tab = window.currentAdminTab || 'hs';
+    await changeTab(tab);
+    showToast('Đã đồng bộ dữ liệu mới nhất từ Google Sheet!');
   } catch (err) {
     showError(err);
   } finally {

@@ -367,6 +367,7 @@
               <option value="TM">Tiền mặt (TM)</option>
               <option value="CK">Chuyển khoản (CK)</option>
             </select>
+            <button type="button" class="btn btn-sm btn-outline" onclick="refreshDataFromSheet()"><i class="bi bi-arrow-repeat"></i> Đồng bộ từ Sheet</button>
             <button type="button" class="btn btn-sm btn-outline" onclick="loadTuitionHistory()"><i class="bi bi-arrow-clockwise"></i> Tải lịch sử</button>
             <button type="button" class="btn btn-sm btn-success" onclick="exportTuitionHistoryExcel()"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
           </div>
@@ -517,12 +518,20 @@
         <div class="sub-card" style="margin-top:0;">
           <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
             <h3 style="font-size:16px;margin:0;"><i class="bi bi-calendar3"></i> Quản lý Thời khóa biểu (90 phút/buổi)</h3>
-            <button type="button" class="btn btn-xs btn-outline" onclick="loadAdminSchedules()"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-xs btn-outline" onclick="refreshDataFromSheet()"><i class="bi bi-arrow-repeat"></i> Đồng bộ Sheet</button>
+              <button type="button" class="btn btn-xs btn-outline" onclick="loadAdminSchedules()"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+            </div>
           </div>
           <input type="hidden" id="sc-edit-id">
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;margin-bottom:8px;">
             <select id="sc-khoi"></select>
-            <select id="sc-lop"></select>
+            <input type="text" id="sc-lop" list="sc-lop-suggestions" placeholder="Lớp (VD: A, A_Nâng cao)">
+            <datalist id="sc-lop-suggestions">
+              <option value="A"><option value="B"><option value="C">
+              <option value="A_Nâng cao"><option value="B_Cơ bản"><option value="C_Cơ bản">
+              <option value="Chung">
+            </datalist>
             <select id="sc-status">
               <option value="Đang nhận HS">Đang nhận HS</option>
               <option value="Đã đủ sĩ số">Đã đủ sĩ số</option>
