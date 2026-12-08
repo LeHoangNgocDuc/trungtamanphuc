@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ConstructionPlayer} from '../src/core/player.js';
+function fixture(){let frames=new Map(),timers=new Map(),id=0,now=0;const p=new ConstructionPlayer({requestFrame:cb=>{const n=++id;frames.set(n,cb);return n},cancelFrame:n=>frames.delete(n),delay:cb=>{const n=++id;timers.set(n,cb);return n},cancelDelay:n=>timers.delete(n)});p.load([{duration:100},{duration:100},{duration:100}]);return{p,frames,timers,tick(){now+=50;const pending=[...frames.values()];frames.clear();pending.forEach(f=>f(now));},finish(){let guard=0;while(p.busy&&!p.paused){this.tick();assert.ok(guard++<30)}},wait(){const pending=[...timers.values()];timers.clear();pending.forEach(f=>f())}};}
+test('Một lần bấm chạy đúng một bước',()=>{const f=fixture();f.p.next();f.finish();assert.equal(f.p.cursor,1);assert.equal(f.timers.size,0);assert.equal(f.p.auto,false)});
+test('Bấm nhanh không làm nhảy bước',()=>{const f=fixture();f.p.next();f.p.next();f.p.next();f.finish();assert.equal(f.p.cursor,1)});
+test('Dừng giữa bước giữ nguyên tiến độ rồi tiếp tục',()=>{const f=fixture();f.p.next();f.tick();f.tick();const progress=f.p.progress;f.p.togglePlay();for(let i=0;i<20;i++)f.tick();assert.equal(f.p.progress,progress);assert.equal(f.p.paused,true);f.p.togglePlay();f.finish();assert.equal(f.p.cursor,1)});
+test('Dựng lại giữa chuyển động hủy callback cũ',()=>{const f=fixture();f.p.next();f.tick();f.p.reset();f.tick();assert.equal(f.p.cursor,0);assert.equal(f.p.busy,false);assert.equal(f.frames.size,0)});
+test('Auto tiến bước và tự dừng khi hoàn thành',()=>{const f=fixture();f.p.togglePlay();for(let i=0;i<3;i++){f.finish();f.wait();}assert.equal(f.p.cursor,3);assert.equal(f.p.auto,false);assert.equal(f.frames.size,0)});
+test('Seek/previous hủy bộ hẹn tự động',()=>{const f=fixture();f.p.togglePlay();f.finish();assert.equal(f.timers.size,1);f.p.seek(2);assert.equal(f.timers.size,0);f.p.previous();assert.equal(f.p.cursor,1);f.p.seek(999);assert.equal(f.p.cursor,3);f.p.seek(-1);assert.equal(f.p.cursor,0)});
+test('Pause ở khoảng nghỉ không khởi chạy bước kế',()=>{const f=fixture();f.p.togglePlay();f.finish();f.p.pause();f.wait();assert.equal(f.p.cursor,1);assert.equal(f.p.busy,false)});
+test('Đổi bài hủy chuyển động bài cũ',()=>{const f=fixture();f.p.togglePlay();f.tick();f.p.load([{duration:200}]);f.tick();assert.equal(f.p.cursor,0);assert.equal(f.p.steps.length,1);assert.equal(f.p.busy,false)});

@@ -1,0 +1,3 @@
+import {brandSeal} from './defs.js';
+import {mix,lerp,dist,angle,polar,ease,xy,linePath} from '../core/geometry.js';
+export function eraser(p,rot=-15,pre='g'){return `<g transform="translate(${xy(p)}) rotate(${rot})" filter="url(#${pre}shadow)"><path d="M-30 -19H35L42 -12V20Q39 25 33 25H-27Q-34 21 -34 15V-11Q-34 -17 -30 -19" fill="#bdbfb0"/><rect x="-36" y="-22" width="72" height="40" rx="8" fill="url(#${pre}rubber)" stroke="#bfc5b6"/><path d="M-10 -22H22V18H-10Z" fill="#467c89"/><path d="M-10 -22H22V-16H-10Z" fill="#6697a1"/><text transform="translate(10,12) rotate(-90)" font-size="9" fill="#edf4e9" font-family="Arial" letter-spacing="1">SOFT</text>${brandSeal(25,0,pre,.4)}<path d="M-29 -15L-19 -17M-31 8L-23 6M-30 11L-25 10" stroke="#b4bcaa" stroke-width=".8"/></g>`}

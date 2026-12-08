@@ -1,0 +1,10 @@
+import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const dest = join(root, 'dist');
+await rm(dest, { recursive: true, force: true });
+await mkdir(dest, { recursive: true });
+for (const file of ['index.html', 'classic.html', 'src', 'Logo']) await cp(join(root, file), join(dest, file), { recursive: true });
+await cp(join(root, 'public'), dest, { recursive: true });
+console.log('Build thành công: dist/ (HTML, CSS, ES modules; không cần thư viện CDN).');

@@ -1,0 +1,52 @@
+{
+  "id": "W-01",
+  "grade": 6,
+  "title": "Chép một đoạn thẳng bằng đoạn mẫu",
+  "subtitle": "Đo trên hình gốc, giữ khẩu độ, chuyển compa, vẽ đoạn mới",
+  "tools": ["Thước thẳng", "Compa", "Bút chì"],
+  "source": "Bài mở rộng W-01 dành cho Web, không phải quy trình nguyên văn SGK",
+  "sourceNote": "Đây là ví dụ về định dạng dữ liệu. Chưa đủ bước để xem là kịch bản bài học hoàn chỉnh.",
+  "check": "Kiểm tra hai đoạn có cùng độ dài bằng thước hoặc compa.",
+  "steps": [
+    {
+      "title": "Chấm A",
+      "teacher": "Em chấm điểm A ở bên trái bảng.",
+      "warning": "Chấm nhỏ và rõ, không vẽ lệch điểm.",
+      "instrument": "pencil",
+      "duration": 750,
+      "action": {"type": "point", "p": [210, 310], "name": "A"}
+    },
+    {
+      "title": "Chấm B",
+      "teacher": "Em chấm điểm B, cách A 150 đơn vị bản vẽ.",
+      "warning": "Không thay đổi vị trí A vừa đánh dấu.",
+      "instrument": "pencil",
+      "duration": 750,
+      "action": {"type": "point", "p": [360, 310], "name": "B"}
+    },
+    {
+      "title": "Kẻ đoạn AB",
+      "teacher": "Đặt thước qua A, B rồi kẻ nét AB.",
+      "warning": "Không kẻ kéo dài quá B.",
+      "instrument": "ruler",
+      "duration": 1550,
+      "action": {"type": "line", "a": [210, 310], "b": [360, 310]}
+    },
+    {
+      "title": "Đo độ mở compa bằng AB",
+      "teacher": "Đặt kim tại A, mở chân chì đến đúng B.",
+      "warning": "Đừng giữ nhầm một đầu compa ở vạch số 0 của thước.",
+      "instrument": "compass",
+      "duration": 1500,
+      "action": {"type": "toolOpen", "center": [210, 310], "fromRadius": 45, "radius": 150, "angle": 0}
+    },
+    {
+      "title": "Dời compa sang điểm mới",
+      "teacher": "Giữ nguyên độ mở, nhấc compa sang điểm A phẩy.",
+      "warning": "Không xoay ốc chỉnh khẩu độ compa khi chuyển.",
+      "instrument": "compass",
+      "duration": 1500,
+      "action": {"type": "toolMove", "tool": "compass", "from": [210, 310], "to": [520, 420], "radius": 150, "angle": 0}
+    }
+  ]
+}

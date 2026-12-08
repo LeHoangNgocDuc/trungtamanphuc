@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseProject,readLocal,writeLocal} from '../src/storage/project.js';
+import {DrawingHistory,hitTest,eraseAt,snapPoint,denseSegment} from '../src/board/model.js';
+import {drawing} from '../src/render/primitives.js';
+const fixture=()=>({app:'smart-hinh-hoc',version:1,title:'Bài 1',lessonId:'angle',angle:90,cursor:3,mode:'free',shapes:[{k:'point',p:[20,30],name:'A'}]});
+test('JSON khôi phục bài, góc, bước và hình',()=>{const data=parseProject(JSON.stringify(fixture()));assert.equal(data.angle,90);assert.equal(data.cursor,3);assert.equal(data.shapes[0].name,'A')});
+test('Chặn JSON sai phiên bản, số đo, bước, hình',()=>{for(const change of [{version:2},{angle:0},{cursor:999},{shapes:[{k:'html',text:'<script>'}]},{lessonId:'__proto__'}])assert.throws(()=>parseProject(JSON.stringify({...fixture(),...change})));assert.throws(()=>parseProject('{'));assert.throws(()=>parseProject('x'.repeat(2_000_001)));});
+test('Tên điểm được escape khi vẽ SVG',()=>{const svg=drawing({k:'point',p:[10,20],name:'<script>alert(1)</script>',dx:10,dy:12});assert.doesNotMatch(svg,/<script>/);assert.match(svg,/&lt;script&gt;/)});
+test('Lưu và đọc local storage; lỗi quota có thể bắt',()=>{let text;const store={getItem:()=>text,setItem:(k,v)=>text=v};writeLocal(fixture(),store);assert.equal(readLocal(store).angle,90);assert.throws(()=>writeLocal(fixture(),{setItem(){throw new Error('Quota')}}));});
+test('Undo/redo và xóa nhánh redo sau khi vẽ tiếp',()=>{const h=new DrawingHistory();h.commit([{k:'point',p:[1,2]}]);h.commit([]);h.undo();assert.equal(h.present.length,1);h.redo();assert.equal(h.present.length,0);h.undo();h.commit([{k:'point',p:[4,5]}]);assert.equal(h.future.length,0)});
+test('Bắt điểm ưu tiên điểm có sẵn hơn lưới',()=>{assert.deepEqual(snapPoint([41,41],[{k:'point',p:[45,45]}],true),[45,45]);assert.deepEqual(snapPoint([41,41],[],true),[40,40]);});
+test('Tẩy vùng giữa nét chì giữ lại hai phía',()=>{const s={k:'free',pts:[[0,0],...denseSegment([0,0],[100,0])]};const out=eraseAt([s],[50,0],12);assert.equal(out.length,2);assert.equal(out[0].pts[0][0],0);assert.equal(out[1].pts.at(-1)[0],100);assert.ok(out.every(o=>o.pts.every(p=>Math.abs(p[0]-50)>12)));});
+test('Bắt đối tượng theo đoạn và chu vi đường tròn',()=>{assert.equal(hitTest([{k:'line',a:[0,0],b:[100,0]}],[50,3]),0);assert.equal(hitTest([{k:'arc',c:[100,100],r:30}],[100,130]),0);assert.equal(hitTest([{k:'arc',c:[100,100],r:30}],[100,100]),-1)});

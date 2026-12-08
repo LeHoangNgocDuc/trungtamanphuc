@@ -1,0 +1,21 @@
+SMART HÌNH HỌC V3.0 — GITHUB / VERCEL
+
+1. Giải nén tệp ZIP; mở thư mục Smart_Hinh_Hoc_V3.
+2. Upload toàn bộ các tệp và thư mục BÊN TRONG lên root của GitHub repo.
+   Đảm bảo index.html, package.json, vercel.json cùng cấp với src/ và scripts/.
+3. Đến Vercel > Add New > Project > Import Git Repository.
+4. Chọn Framework: Other; Build Command: npm run build;
+   Output Directory: dist; Node.js: 24.x.
+5. Không cần API key, backend hoặc biến môi trường. Bấm Deploy.
+6. Mỗi lần cập nhật mã trong GitHub, triển khai lại qua Vercel.
+
+CHẠY THỬ TRÊN MÁY:
+  npm ci
+  npm run verify
+  npm run dev
+  mở http://localhost:5173
+
+Xem README.md để biết các tính năng, giới hạn và cách dùng.
+
+Trang chủ / là giao diện V3; /classic.html giữ lại toàn bộ V2.1.
+Xem docs/HUONG_DAN_V3.md để thêm dữ liệu kịch bản.

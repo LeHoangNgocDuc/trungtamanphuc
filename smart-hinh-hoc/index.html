@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f4a5a">
+ <meta name="description" content="Web vẽ hình của Trung tâm An Phúc — Hướng dẫn vẽ hình Toán 6–9 từng thao tác bằng thước, compa, ê-ke và thước đo góc, tối ưu toàn màn hình và giọng đọc tiếng Việt.">
+ <title>Web vẽ hình của Trung tâm An Phúc · Smart Hình Học THCS</title>
+ <link rel="icon" href="./Logo/logo.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="./Logo/logo.jpg"><link rel="stylesheet" href="./src/guide/style.css">
+</head>
+<body>
+<div class="app" id="app">
+ <header class="topbar">
+  <div class="brand"><button id="menuToggle" class="iconbtn show-mobile" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Mở danh sách bài">☰</button><button id="sidebarToggle" class="iconbtn hide-mobile" type="button" aria-expanded="true" aria-controls="sidebar" title="Thu gọn hoặc mở thư viện bài dựng" aria-label="Thu gọn hoặc mở thư viện bài dựng">☰</button><img class="brand-logo" src="./Logo/logo.jpg" alt="Logo Trung tâm An Phúc" width="40" height="40"><div><h1>Web vẽ hình · <span class="brand-center">Trung tâm An Phúc</span></h1><p>Web vẽ hình của Trung tâm An Phúc · Toán 6–9 (KNTT)</p></div></div>
+  <div class="head-actions"><span class="release">AN PHÚC EDUCATION</span><a class="old-link" href="./classic.html" title="Sử dụng lại đầy đủ tính năng Smart Hình Học V2.1">Bảng tự do <span aria-hidden="true">↗</span></a></div>
+ </header>
+ <nav class="gradebar" id="gradeTabs" aria-label="Chọn lớp"><button type="button" data-grade="6" class="selected" aria-pressed="true">Lớp 6</button><button type="button" data-grade="7" aria-pressed="false">Lớp 7</button><button type="button" data-grade="8" aria-pressed="false">Lớp 8</button><button type="button" data-grade="9" aria-pressed="false">Lớp 9</button><span class="grade-info" id="gradeInfo">Chọn một chương để xem các bài</span></nav>
+ <main class="main-layout">
+  <aside class="sidebar" id="sidebar" aria-label="Thư viện chương và bài dựng">
+   <div class="sidebar-head"><div><h2>Thư viện bài dựng</h2><p id="catalogSummary">Mục lục SGK Kết nối tri thức</p></div><button type="button" id="menuClose" class="iconbtn show-mobile" aria-label="Đóng danh sách">✕</button></div>
+   <div class="searchbox"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lessonSearch" type="search" placeholder="Tìm: phân giác, đoạn thẳng..." aria-label="Tìm tên bài học" autocomplete="off"></div>
+   <div class="sidebar-legend"><span class="legend-ready"><i></i> Có hoạt ảnh</span><span><i></i> Đang biên soạn</span></div>
+   <div class="chapter-list" id="chapterList"></div>
+   <div class="sidebar-note"><strong>Web vẽ hình của Trung tâm An Phúc</strong><p>Mỗi bước chỉ có một thao tác chuẩn SGK. Dừng, nghe lại và kiểm tra hình trước khi chuyển bước kế tiếp.</p></div>
+  </aside>
+  <div class="backdrop" id="backdrop" hidden></div>
+  <section class="learning" id="learningArea" aria-labelledby="lessonTitle">
+   <div class="lesson-head">
+    <div class="lesson-ident"><span class="lesson-code" id="lessonCode">H6-13</span><div><h2 id="lessonTitle">Xác định trung điểm đoạn thẳng</h2><p id="lessonSubtitle">Thước thẳng · Vẽ từng nét</p></div></div>
+    <div class="utility-actions">
+     <label class="toggle"><input type="checkbox" id="gridToggle" checked><span>Ô ly</span></label>
+     <label class="toggle"><input type="checkbox" id="auxToggle"><span>Nét phụ</span></label>
+     <label class="toggle"><input type="checkbox" id="toolToggle" checked><span>Dụng cụ</span></label>
+     <button type="button" id="resetLabelsBtn" class="tool-button" hidden title="Khôi phục vị trí tên điểm về bố trí tự động">↺ Nhãn tự động</button>
+     <button type="button" id="exportButton" class="tool-button" title="Lưu hình đang dựng dạng SVG">Xuất SVG</button>
+     <button type="button" id="exportPngButton" class="tool-button" title="Lưu hình đang dựng dạng ảnh PNG">Xuất PNG</button>
+     <button type="button" id="fullscreenBtn" class="tool-button btn-fullscreen" aria-pressed="false" title="Bật hoặc thoát chế độ toàn màn hình"><span aria-hidden="true">⛶</span> <span>Toàn màn hình</span></button>
+    </div>
+   </div>
+   <div class="lesson-body">
+    <section class="drawing-pane" aria-label="Bảng vẽ mô phỏng">
+     <div class="board-top"><span><span class="live-dot"></span> BẢNG VẼ TRỰC QUAN</span><span id="boardHint">Đang dùng thước thẳng</span></div>
+     <div class="rotate-hint" id="rotateHint" hidden><span>Xoay ngang điện thoại để xem hình lớn hơn</span><button type="button" id="rotateHintClose" aria-label="Ẩn gợi ý">✕</button></div>
+     <div class="problem-banner" id="problemBanner" hidden><strong>Đề bài mẫu:</strong> <span id="problemText"></span><div class="variant-bar" id="variantBar" hidden role="group" aria-label="Chọn trường hợp minh họa"></div></div>
+     <div class="board-wrap" id="boardWrap">
+      <svg id="drawing" viewBox="0 0 960 650" role="img" aria-label="Hình dựng được tạo tuần tự từ kịch bản" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="zoom-controls" aria-label="Phóng to hoặc thu nhỏ hình vẽ">
+       <button type="button" id="zoomOut" class="zoom-btn" aria-label="Thu nhỏ hình vẽ" title="Thu nhỏ hình vẽ">−</button>
+       <span class="zoom-level" id="zoomLevel">100%</span>
+       <button type="button" id="zoomIn" class="zoom-btn" aria-label="Phóng to hình vẽ" title="Phóng to hình vẽ">+</button>
+       <button type="button" id="zoomReset" class="zoom-btn zoom-reset" aria-label="Khôi phục khung nhìn" title="Khôi phục khung nhìn 100%">1:1</button>
+      </div>
+      <div class="board-watermark" aria-hidden="true"><img src="./Logo/logo.jpg" alt="" class="watermark-logo" width="16" height="16"><span>Web vẽ hình của Trung tâm An Phúc</span></div>
+     </div>
+     <div class="board-bottom"><span class="note-ratio">Web vẽ hình của Trung tâm An Phúc · 50 đv = 1 cm</span><span id="toolName">Thước thẳng</span></div>
+    </section>
+    <aside class="teaching-pane" id="teachingPane" aria-label="Hướng dẫn cầm tay chỉ việc">
+     <div class="landscape-bar"><button type="button" id="guideCollapseBtn" class="tool-button landscape-toggle" aria-expanded="true">Thu gọn hướng dẫn</button></div>
+     <div class="progress-head"><span class="eyebrow">GIÁO VIÊN HƯỚNG DẪN</span><strong id="stepCounter">Bước 1 / 10</strong></div>
+     <div class="progressbar" id="progressbar" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="progressfill"></span></div>
+     <div class="voice-bar">
+      <button type="button" id="voiceToggle" class="btn btn-voice" aria-pressed="false">🔊 Bắt đầu học có giọng nói</button>
+     </div>
+     <div class="voice-notice" id="voiceNotice" hidden role="status"></div>
+     <div class="teacher-card" id="teacherCard">
+      <div class="teacher-card-title">
+       <span class="avatar" aria-hidden="true">✎</span>
+       <span>Thầy/cô hướng dẫn</span>
+       <span class="speaking-badge" id="speakingBadge" hidden>Đang đọc…</span>
+       <button type="button" id="speakStep" class="speak-inline-btn" title="Nghe lại lời hướng dẫn của bước hiện tại" aria-label="Nghe lại lời giáo viên bước này">🔊 Nghe lại</button>
+      </div>
+      <h3 id="actionTitle">Chấm điểm A</h3>
+      <p class="teacher-text" id="teacherText" aria-live="polite">Em đặt một chấm nhỏ tại vị trí A.</p>
+      <div class="current-tool"><span>Dụng cụ sử dụng</span><strong id="currentInstrument">Bút chì</strong></div>
+     </div>
+     <div class="warning-card"><div><span aria-hidden="true">⚠</span><strong>Đừng mắc lỗi này</strong></div><p id="warningText">Chấm nhỏ, rõ ràng, không vẽ thành vòng tròn lớn.</p></div>
+     <section class="finish-card" id="finishCard" hidden><div><span aria-hidden="true">✓</span><strong>Em tự kiểm tra hình</strong></div><p id="checkText"></p><ul class="check-list" id="checkList" hidden></ul></section>
+     <details class="audio-settings" id="audioSettings">
+      <summary>Tùy chỉnh giọng đọc &amp; cỡ chữ <span aria-hidden="true">▾</span></summary>
+      <div class="audio-settings-body">
+       <label class="speedrow" for="voiceRate"><span>Tốc độ đọc</span><select id="voiceRate"><option value="0.75">Rất chậm (0.75×)</option><option value="0.9" selected>Vừa (0.90×)</option><option value="1.05">Nhanh (1.05×)</option></select></label>
+       <label class="speedrow" for="voiceSelect" id="voiceSelectRow"><span>Giọng tiếng Việt</span><select id="voiceSelect"><option value="">Tự động chọn giọng vi-VN</option></select></label>
+       <label class="speedrow" for="fontSizeSelect"><span>Cỡ chữ hướng dẫn</span><select id="fontSizeSelect"><option value="normal" selected>Vừa</option><option value="large">Lớn · Máy chiếu</option><option value="xlarge">Rất lớn · TV</option></select></label>
+      </div>
+     </details>
+     <details class="step-menu" id="stepMenu"><summary>Danh sách các thao tác <span aria-hidden="true">▾</span></summary><ol id="stepJump"></ol></details>
+     <div class="controls">
+      <div class="control-primary"><button type="button" id="prev" class="btn btn-outline" title="Quay lại bước trước (Phím ←)">← Bước trước</button><button type="button" id="next" class="btn btn-primary" title="Thực hiện bước kế tiếp (Phím →)">Bước tiếp theo →</button></div>
+      <div class="control-replay"><button type="button" id="replay" class="btn btn-soft btn-full" title="Xem lại hoạt ảnh của bước hiện tại">↻ Xem lại bước này</button></div>
+      <div class="control-secondary"><button type="button" id="play" class="btn btn-soft" title="Tự động vẽ lần lượt từng bước (Phím Space)">▶ Tự động vẽ</button><button type="button" id="pause" class="btn btn-outline" disabled title="Tạm dừng hoạt ảnh và giọng đọc (Phím Space)">⏸ Tạm dừng</button><button type="button" id="reset" class="btn btn-text" title="Xóa các bước vừa chạy để dựng lại từ đầu">Dựng lại từ đầu</button></div>
+      <label class="speedrow" for="speed"><span>Tốc độ vẽ</span><select id="speed"><option value="0.5">Rất chậm</option><option value="1" selected>Vừa</option><option value="1.8">Nhanh</option></select></label>
+     </div>
+    </aside>
+   </div>
+   <div class="lesson-footer"><div id="sourceLabel">Nguồn: SGK Kết nối tri thức</div><span id="sourceNote">Kịch bản mô phỏng bổ trợ, không phải nguyên văn SGK.</span></div>
+  </section>
+ </main>
+ <div class="toast" id="toast" hidden role="status"></div>
+</div>
+<script type="module" src="./src/guide/app.js"></script>
+<noscript>Vui lòng bật JavaScript để xem mô phỏng từng bước.</noscript>
+
+<a id="anphuc-v5-back-btn" href="../" style="position:fixed;right:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#0b3161;color:#fff;font-family:system-ui,-apple-system,sans-serif;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 22px rgba(11,49,97,0.28);border:1px solid rgba(255,255,255,0.25);">
+  ← Cổng An Phúc V5.0
+</a>
+</body></html>

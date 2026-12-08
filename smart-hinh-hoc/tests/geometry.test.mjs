@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dist,projectToLine,circleIntersections,lineIntersection} from '../src/core/geometry.js';
+import {compassPose} from '../src/instruments/compass.js';
+import {createAngleLesson} from '../src/lessons/angle.js';
+import {lessons} from '../src/lessons/registry.js';
+import {renderScene} from '../src/render/scene.js';
+test('Compa: hai chân bằng nhau ở mọi góc quay và các khẩu độ',()=>{for(const r of [1,50,110,220,260,400])for(let d=0;d<360;d+=3){const p=compassPose([460,340],r,d*Math.PI/180);assert.ok(Math.abs(dist(p.h,p.c)-dist(p.h,p.t))<1e-8);assert.ok(Math.abs(dist(p.h,p.c)-p.legLength)<1e-8);assert.ok(Math.abs(dist(p.c,p.t)-r)<1e-8);}});
+test('Giao hai đường tròn và các trường hợp không có nghiệm',()=>{const pts=circleIntersections([0,0],5,[6,0],5);assert.deepEqual(pts,[[3,4],[3,-4]]);assert.equal(circleIntersections([0,0],1,[4,0],1).length,0);assert.equal(circleIntersections([0,0],1,[2,0],1).length,1);assert.equal(circleIntersections([0,0],5,[0,0],5).length,0);});
+test('Hình chiếu lên đường thẳng ngang, đứng và suy biến',()=>{assert.deepEqual(projectToLine([4,8],[0,2],[10,2]),[4,2]);assert.deepEqual(projectToLine([4,8],[2,0],[2,10]),[2,8]);assert.throws(()=>projectToLine([1,1],[0,0],[0,0]));assert.equal(lineIntersection([0,0],[1,0],[0,2],[1,2]),null);});
+for(const id of ['midpoint','median'])test(`${id}: giao điểm thuộc hai cung, M cách đều hai đầu`,()=>{const s=lessons[id].steps,a=s[1].obj,b=s[3].obj;for(const q of s[4].add){assert.ok(Math.abs(dist(q.p,a.c)-a.r)<1e-8);assert.ok(Math.abs(dist(q.p,b.c)-b.r)<1e-8);}const m=s[7].add[0].p;assert.ok(Math.abs(dist(m,a.c)-dist(m,b.c))<1e-8);});
+test('Tam giác đều đúng ba cạnh',()=>{const l=lessons.equilateral,A=l.base[0].a,B=l.base[0].b,C=l.steps[4].add[0].p;assert.ok(Math.abs(dist(A,B)-dist(A,C))<1e-8);assert.ok(Math.abs(dist(A,C)-dist(B,C))<1e-8);});
+test('Đường cao và đường vuông góc được kẻ ở bước line có thước',()=>{const alt=lessons.altitude.steps.find(s=>s.kind==='line');assert.equal(alt.obj.a[0],alt.obj.b[0]);const at=lessons.perpendicular.steps.find(s=>s.kind==='line');assert.ok(Math.abs(at.obj.a[0]-at.obj.b[0])<1e-8);const par=lessons.parallel.steps.filter(s=>s.kind==='line').at(-1);assert.ok(Math.abs(par.obj.a[1]-par.obj.b[1])<1e-8);});
+for(const degrees of [1,30,45,60,90,120,179,180])test(`Góc ${degrees}°: đúng hướng và thứ tự thước đo → thước thẳng`,()=>{const l=createAngleLesson(degrees);const s=l.steps.find(x=>x.kind==='line'),a=s.obj.a,b=s.obj.b;const measured=Math.atan2(-(b[1]-a[1]),b[0]-a[0])*180/Math.PI;assert.ok(Math.abs(measured-degrees)<1e-8);assert.ok(l.steps.findIndex(x=>x.kind==='ruler')>l.steps.findIndex(x=>x.kind==='protractorLift'));});
+test('Góc không hợp lệ bị chặn',()=>{for(const a of [0,-1,181,Infinity,NaN,3.5,'60'])assert.throws(()=>createAngleLesson(a));});
+test('Tất cả bước dựng và các khung trung gian sinh SVG hữu hạn',()=>{for(const [id,l]of Object.entries(lessons)){for(let i=0;i<l.steps.length;i++)for(const progress of [0,.25,.5,.75,1]){const svg=renderScene(l,{cursor:i,busy:true,progress});assert.doesNotMatch(svg,/NaN|undefined|Infinity/,`${id} step ${i}`);}const final=renderScene(l,{cursor:l.steps.length,busy:false,progress:0},{showAux:false,showTools:false});assert.doesNotMatch(final,/NaN|undefined|Infinity/);}});

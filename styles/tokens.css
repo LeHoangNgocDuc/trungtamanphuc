@@ -1,0 +1,39 @@
+:root {
+  /* An Phuc Scholar V5.0 — Modern Educational Color System */
+  --ap-navy: #0f3460;
+  --ap-navy-deep: #0a2240;
+  --ap-blue: #1d4ed8;
+  --ap-blue-bright: #2563eb;
+  --ap-blue-soft: #eff6ff;
+  --ap-emerald: #047857;
+  --ap-emerald-bright: #10b981;
+  --ap-emerald-soft: #ecfdf5;
+  --ap-violet: #5b21b6;
+  --ap-violet-soft: #f5f3ff;
+  --ap-amber: #b45309;
+  --ap-gold: #d97706;
+  --ap-amber-soft: #fffbeb;
+  --ap-danger: #dc2626;
+  --ap-danger-soft: #fef2f2;
+
+  --ap-bg: #f5f8fc;
+  --ap-surface: #ffffff;
+  --ap-surface-2: #f8fafd;
+  --ap-ink: #0f2747;
+  --ap-muted: #556982;
+  --ap-line: rgba(15, 39, 71, 0.09);
+  --ap-line-strong: #c8d6e8;
+
+  --ap-font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ap-radius-sm: 10px;
+  --ap-radius-md: 14px;
+  --ap-radius-lg: 20px;
+  --ap-radius-xl: 26px;
+
+  --ap-shadow-sm: 0 1px 3px rgba(10, 34, 64, 0.05), 0 2px 8px rgba(10, 34, 64, 0.04);
+  --ap-shadow-md: 0 10px 28px -6px rgba(10, 34, 64, 0.09), 0 4px 12px rgba(10, 34, 64, 0.04);
+  --ap-shadow-lg: 0 24px 54px -12px rgba(10, 34, 64, 0.16);
+  --ap-shadow-glow: 0 12px 30px -8px rgba(37, 99, 235, 0.25);
+  --ap-ring: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  --ap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

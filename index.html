@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B3161">
+  <title>AN PHÚC EDUCATION V5.0 — Hệ thống Quản lý & Đồng hành Phụ huynh</title>
+  <link rel="icon" type="image/jpeg" href="./logo-web.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <div id="v5-config-banner" class="config-banner" style="display:none;"></div>
+
+  <!-- ==================== 1. PORTAL SELECTOR LANDING ==================== -->
+  <section id="role-landing" class="role-landing" aria-label="Chọn cổng truy cập An Phúc Education">
+    <div class="role-landing-wrap">
+      <div class="role-brand">
+        <img src="./logo-web.jpg" alt="Logo An Phúc Education" class="role-logo" width="92" height="92" fetchpriority="high" loading="eager">
+        <div class="role-kicker"><i class="bi bi-circle-fill"></i> HỆ THỐNG GIÁO DỤC AN PHÚC • V5.0</div>
+        <h1>TRUNG TÂM TOÁN AN PHÚC</h1>
+        <p class="role-tagline">Tận tâm đồng hành — Kết nối minh bạch giữa Giáo viên, Học sinh và Gia đình</p>
+        <p class="role-description">
+          Nền tảng quản trị học tập &amp; kết nối phụ huynh hiện đại: tra cứu chuyên cần và bảng điểm realtime, thư viện tài liệu Google Drive, luyện dựng hình Smart Hình Học V3 và nhắc học phí tự động.
+        </p>
+        <div class="landing-highlights">
+          <span class="landing-pill"><i class="bi bi-table"></i> Google Sheets Realtime</span>
+          <span class="landing-pill"><i class="bi bi-folder2-open"></i> Thư viện Drive Công bố</span>
+          <span class="landing-pill"><i class="bi bi-compass"></i> 144 bài Smart Hình Học V3</span>
+          <span class="landing-pill"><i class="bi bi-chat-dots"></i> Zalo Đồng hành Phụ huynh</span>
+        </div>
+      </div>
+
+      <div class="role-card-grid">
+        <article class="role-card parent">
+          <div class="role-card-top">
+            <div class="role-icon"><i class="bi bi-people-fill"></i></div>
+            <span class="role-audience">PHỤ HUYNH &amp; HỌC SINH</span>
+          </div>
+          <h2>Cổng Phụ huynh</h2>
+          <p>Theo dõi tình hình học tập của con em minh bạch ngay trên điện thoại và máy tính.</p>
+          <ul class="role-card-list">
+            <li><i class="bi bi-check-circle-fill"></i> Tra cứu điểm số, chuyên cần &amp; học phí</li>
+            <li><i class="bi bi-check-circle-fill"></i> Xem &amp; tải toàn bộ tài liệu Google Drive</li>
+            <li><i class="bi bi-check-circle-fill"></i> Thời khóa biểu khối 6–12 &amp; Đăng ký học</li>
+          </ul>
+          <button type="button" class="role-entry-btn" onclick="switchAppMode('parent')">
+            <span>Mở Cổng Phụ huynh</span>
+            <i class="bi bi-arrow-right-circle-fill"></i>
+          </button>
+        </article>
+
+        <article class="role-card geometry">
+          <div class="role-card-top">
+            <div class="role-icon"><i class="bi bi-compass-fill"></i></div>
+            <span class="role-audience">MODULE TOÁN THCS 6–9</span>
+          </div>
+          <h2>Smart Hình Học V3</h2>
+          <p>Phòng thí nghiệm dựng hình tương tác trực quan, hỗ trợ tự học và giảng dạy trên lớp.</p>
+          <ul class="role-card-list">
+            <li><i class="bi bi-check-circle-fill"></i> 144 bài mô phỏng dựng hình chuẩn SGK</li>
+            <li><i class="bi bi-check-circle-fill"></i> Từng bước vẽ hình rõ ràng, dễ hiểu</li>
+            <li><i class="bi bi-check-circle-fill"></i> Chạy độc lập, mượt trên PC &amp; Mobile</li>
+          </ul>
+          <a class="role-entry-btn" href="./smart-hinh-hoc/">
+            <span>Mở Smart Hình Học V3</span>
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+        </article>
+
+        <article class="role-card teacher">
+          <div class="role-card-top">
+            <div class="role-icon"><i class="bi bi-shield-lock-fill"></i></div>
+            <span class="role-audience">GIÁO VIÊN &amp; QUẢN TRỊ</span>
+          </div>
+          <h2>Cổng Quản trị V5.0</h2>
+          <p>Điều hành toàn diện hoạt động giảng dạy, tài liệu và học phí trên dữ liệu tập trung.</p>
+          <ul class="role-card-list">
+            <li><i class="bi bi-check-circle-fill"></i> Điểm danh 2K, Score Studio PNG/Excel/Zalo</li>
+            <li><i class="bi bi-check-circle-fill"></i> In thông báo học phí A4/A5 chuẩn V4.32</li>
+            <li><i class="bi bi-check-circle-fill"></i> Quản lý Thư viện tài liệu Google Drive</li>
+          </ul>
+          <button type="button" class="role-entry-btn" onclick="openAdminAuthOrPortal()">
+            <span>Đăng nhập Giáo viên</span>
+            <i class="bi bi-key-fill"></i>
+          </button>
+        </article>
+      </div>
+
+      <footer class="role-footer">
+        <div class="role-contact-footer">
+          <span><i class="bi bi-geo-alt-fill"></i> An Phúc Education — Đồng Nai</span>
+          <a href="tel:0972466347"><i class="bi bi-telephone-fill"></i> Hotline: 0972.466.347</a>
+          <a href="https://zalo.me/0972466347" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill"></i> Zalo Trung tâm</a>
+        </div>
+        <div>An toàn dữ liệu Google Sheets • Phiên bản V5.0</div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== 2. PARENT PORTAL ==================== -->
+  <main id="public-app" class="public-shell" style="display:none;">
+    <div class="public-wrap">
+      <header class="app-header public-header">
+        <div class="header-left">
+          <div class="logo-box"><img src="./logo-web.jpg" alt="Logo An Phúc"></div>
+          <div>
+            <div class="brand-title">CỔNG PHỤ HUYNH AN PHÚC V5.0</div>
+            <div class="brand-slogan">Tra cứu học tập • Thư viện Tài liệu Drive • Lịch học &amp; Smart Hình Học V3</div>
+          </div>
+        </div>
+        <div class="header-right">
+          <a class="btn-header-light" href="./smart-hinh-hoc/"><i class="bi bi-compass"></i> Smart Hình Học V3</a>
+          <button type="button" class="btn-header-light" onclick="switchAppMode('landing')"><i class="bi bi-house"></i> Trang chủ</button>
+          <button type="button" class="btn-header-solid" onclick="openAdminAuthOrPortal()"><i class="bi bi-shield-lock"></i> Giáo viên</button>
+        </div>
+      </header>
+
+      <div class="parent-portal-grid">
+        <aside class="parent-sidebar" aria-label="Menu Phụ huynh">
+          <div class="parent-hero-box">
+            <div class="parent-hero-kicker">TRỢ LÝ PHỤ HUYNH 24/7</div>
+            <h3>Kết nối nhanh &amp; minh bạch</h3>
+            <p>Xem hồ sơ chuyên cần, điểm số, học phí và toàn bộ tài liệu đã được giáo viên công bố trên Google Drive.</p>
+          </div>
+          <nav class="parent-nav-list">
+            <button type="button" class="parent-nav-btn active" data-service="home" onclick="selectParentService('home')">
+              <span class="nav-ico"><i class="bi bi-grid-fill"></i></span><span>Tổng quan Phụ huynh</span>
+            </button>
+            <button type="button" class="parent-nav-btn" data-service="lookup" onclick="selectParentService('lookup')">
+              <span class="nav-ico"><i class="bi bi-person-vcard"></i></span><span>Tra cứu Học tập &amp; Học phí</span>
+            </button>
+            <button type="button" class="parent-nav-btn" data-service="documents" onclick="selectParentService('documents')">
+              <span class="nav-ico"><i class="bi bi-folder2-open"></i></span><span>Thư viện Tài liệu Drive</span>
+            </button>
+            <button type="button" class="parent-nav-btn" data-service="schedule" onclick="selectParentService('schedule')">
+              <span class="nav-ico"><i class="bi bi-calendar-week"></i></span><span>Thời khóa biểu lớp học</span>
+            </button>
+            <button type="button" class="parent-nav-btn" data-service="register" onclick="selectParentService('register')">
+              <span class="nav-ico"><i class="bi bi-pencil-square"></i></span><span>Đăng ký tư vấn học</span>
+            </button>
+          </nav>
+          <div class="parent-contact-card">
+            <div class="fw-700" style="color:var(--ap-navy);">Hỗ trợ trực tiếp</div>
+            <div>Thầy Lê Quốc Hải — <strong>0972.466.347</strong></div>
+            <div class="mt-1"><a href="./smart-hinh-hoc/">Mở Smart Hình Học V3 ↗</a></div>
+          </div>
+        </aside>
+
+        <section class="parent-workspace-card">
+          <div class="parent-toolbar">
+            <div class="parent-toolbar-title">
+              <div class="assistant-avatar"><i class="bi bi-mortarboard-fill"></i></div>
+              <div>
+                <div class="fw-700" style="color:var(--ap-navy-deep);">Không gian Phụ huynh &amp; Học sinh</div>
+                <div class="text-xs text-muted">Bảo mật SĐT tra cứu • Tài liệu cập nhật từ Google Drive</div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline" onclick="checkPublicBackend_(true)"><i class="bi bi-wifi"></i> Kiểm tra kết nối</button>
+            </div>
+          </div>
+
+          <div id="public-api-status" class="public-api-status" style="display:none;"></div>
+          <div id="chat-body" class="parent-body"></div>
+
+          <div id="parent-chat-dock" class="parent-chat-dock">
+            <div class="quick-reply-strip">
+              <button type="button" onclick="selectParentService('lookup')">🔍 Tra cứu HS</button>
+              <button type="button" onclick="selectParentService('documents')">📚 Tài liệu Drive</button>
+              <button type="button" onclick="selectParentService('schedule')">📅 Lịch học 6–12</button>
+              <button type="button" onclick="selectParentService('register')">📝 Đăng ký học</button>
+            </div>
+            <div class="chat-input-row">
+              <input type="text" id="chat-input" placeholder="Nhập họ tên học sinh hoặc câu hỏi..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendChatMessage();}">
+              <button type="button" class="btn btn-primary" onclick="sendChatMessage()"><i class="bi bi-send-fill"></i> Gửi</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <nav class="parent-mobile-nav" aria-label="Điều hướng nhanh điện thoại">
+      <button type="button" class="active" data-service="lookup" onclick="selectParentService('lookup')"><i class="bi bi-search"></i><span>Tra cứu</span></button>
+      <button type="button" data-service="documents" onclick="selectParentService('documents')"><i class="bi bi-folder2-open"></i><span>Tài liệu</span></button>
+      <button type="button" data-service="schedule" onclick="selectParentService('schedule')"><i class="bi bi-calendar3"></i><span>Lịch học</span></button>
+      <button type="button" data-service="register" onclick="selectParentService('register')"><i class="bi bi-pencil-square"></i><span>Đăng ký</span></button>
+      <a href="./smart-hinh-hoc/"><i class="bi bi-compass"></i><span>Hình học</span></a>
+    </nav>
+  </main>
+
+  <!-- ==================== 3. ADMIN PORTAL V5.0 ==================== -->
+  <main id="admin-app" class="admin-container" style="display:none;">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-box"><img src="./logo-web.jpg" alt="Logo An Phúc"></div>
+        <div>
+          <div class="brand-title">AN PHÚC EDUCATION V5.0 — QUẢN TRỊ TRUNG TÂM</div>
+          <div class="brand-slogan">Google Sheets Core • Zalo Gateway • Thư viện Google Drive • Smart Hình Học V3</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="queue-pill" title="Tin nhắn đang chờ gửi qua Zalo">
+          <span class="queue-dot"></span>
+          <i class="bi bi-chat-left-text-fill"></i>
+          <span>Zalo chờ: <strong id="queue-count-badge">0</strong></span>
+          <button type="button" class="queue-btn" onclick="flushZaloQueue()">Đẩy hàng đợi</button>
+        </div>
+        <a class="btn-header-light" href="./smart-hinh-hoc/"><i class="bi bi-compass"></i> Hình Học V3</a>
+        <button type="button" class="btn-header-light" onclick="switchAppMode('parent')"><i class="bi bi-eye"></i> Xem Cổng PH</button>
+        <div class="user-chip">
+          <div class="user-avatar">H</div>
+          <span class="text-sm fw-700">Thầy Hải</span>
+        </div>
+        <button type="button" class="btn-header-light" onclick="logoutAdmin(true)"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+      </div>
+    </header>
+
+    <section class="dashboard-stats" aria-label="Chỉ số tổng quan">
+      <div class="stat-card">
+        <div class="stat-icon icon-blue"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-info"><h3>Tổng học sinh</h3><p id="kpi-total-students">—</p></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-green"><i class="bi bi-cash-coin"></i></div>
+        <div class="stat-info"><h3>Đã đóng tháng này</h3><p id="kpi-paid-month">—</p></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-red"><i class="bi bi-exclamation-circle-fill"></i></div>
+        <div class="stat-info"><h3>Chưa đóng • ĐK mới • Zalo chờ</h3><p><span id="kpi-unpaid-month">0</span> • <span id="kpi-pending-reg">0</span> • <span id="kpi-zalo-queue">0</span></p></div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Các phân hệ quản trị">
+      <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="hs" onclick="changeTab('hs', this)"><i class="bi bi-people" aria-hidden="true"></i> Học sinh</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="dd" onclick="changeTab('dd', this)"><i class="bi bi-check2-square" aria-hidden="true"></i> Điểm danh</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="ds" onclick="changeTab('ds', this)"><i class="bi bi-award" aria-hidden="true"></i> Score Studio</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="hp" onclick="changeTab('hp', this)"><i class="bi bi-wallet2" aria-hidden="true"></i> Học phí</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="lib" onclick="changeTab('lib', this)"><i class="bi bi-folder2-open" aria-hidden="true"></i> Thư viện Drive</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tl" onclick="changeTab('tl', this)"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Phát TL &amp; Lịch học</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tk" onclick="changeTab('tk', this)"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Báo cáo &amp; In A4/A5</button>
+      <button type="button" role="tab" aria-selected="false" class="tab" data-tab="st" onclick="changeTab('st', this)"><i class="bi bi-gear" aria-hidden="true"></i> Cài đặt &amp; Zalo</button>
+    </nav>
+
+    <!-- TAB 1: HOC SINH -->
+    <section id="tab-hs" class="panel active">
+      <div class="toolbar">
+        <select id="hs-filter-khoi" onchange="loadStudentsPage(1)"></select>
+        <select id="hs-filter-lop" onchange="loadStudentsPage(1)"></select>
+        <input type="text" id="hs-search-term" placeholder="Tìm tên học sinh, SĐT phụ huynh, tên Zalo..." oninput="scheduleStudentSearch()" style="flex:1;min-width:220px;">
+        <button type="button" class="btn btn-primary" onclick="openStudentModal()"><i class="bi bi-person-plus-fill"></i> Thêm học sinh</button>
+      </div>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng danh sách học sinh">
+        <table>
+          <thead><tr><th>Mã HS</th><th>Họ tên &amp; Nhập học</th><th>Lớp</th><th>SĐT PH &amp; Zalo</th><th>Học phí riêng</th><th>Ghi chú</th><th class="text-right">Thao tác</th></tr></thead>
+          <tbody id="hs-table-body"></tbody>
+        </table>
+      </div>
+      <div id="hs-pagination" class="flex items-center justify-between flex-wrap gap-2" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- TAB 2: DIEM DANH -->
+    <section id="tab-dd" class="panel">
+      <div class="toolbar">
+        <select id="dd-khoi" onchange="loadAttendanceClass()"></select>
+        <select id="dd-lop" onchange="loadAttendanceClass()"></select>
+        <input type="date" id="dd-date" onchange="loadAttendanceClass()">
+        <button type="button" class="btn btn-outline" onclick="markAllAttendancePresent()"><i class="bi bi-check-all"></i> Tất cả Có mặt</button>
+        <button type="button" class="btn btn-success" onclick="saveAttendanceClass()"><i class="bi bi-cloud-check-fill"></i> Lưu &amp; Báo Zalo</button>
+      </div>
+      <div class="mini-note">Tự động gửi Zalo theo trạng thái lớp đang mở và kích hoạt cảnh báo nếu học sinh nghỉ không phép (<b>K</b>) 2 buổi liên tiếp theo đúng lịch buổi của lớp.</div>
+      <div class="table-responsive" style="margin-top:14px;">
+        <table>
+          <thead><tr><th style="width:55px;">#</th><th>Học sinh</th><th>Trạng thái buổi học</th><th>Ghi chú</th></tr></thead>
+          <tbody id="dd-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCORE STUDIO -->
+    <section id="tab-ds" class="panel">
+      <div class="toolbar">
+        <select id="ds-khoi" onchange="loadScoreClass()"></select>
+        <select id="ds-lop" onchange="loadScoreClass()"></select>
+        <input type="date" id="ds-date" onchange="scoreSuggestTitle();loadScoreClass();">
+        <select id="ds-type" onchange="scoreSuggestTitle();loadScoreClass();">
+          <option value="15P">Kiểm tra 15 phút</option>
+          <option value="DINH_KY">Kiểm tra định kỳ</option>
+          <option value="THI_THU_10">Thi thử vào 10</option>
+        </select>
+        <input type="text" id="ds-title" placeholder="Tên bài kiểm tra..." style="flex:1;min-width:200px;">
+        <button type="button" class="btn btn-outline" onclick="loadScoreClass()"><i class="bi bi-arrow-clockwise"></i> Tải lại</button>
+      </div>
+
+      <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:12px;">
+        <div id="ds-kpi-strip" class="flex flex-wrap gap-3 text-sm"></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="ds-filter-chip active" data-filter="all" onclick="setScoreFilterMode('all', this)">Tất cả</button>
+          <button type="button" class="ds-filter-chip" data-filter="high" onclick="setScoreFilterMode('high', this)">Giỏi (≥9)</button>
+          <button type="button" class="ds-filter-chip" data-filter="low" onclick="setScoreFilterMode('low', this)">Cần nhắc (≤5)</button>
+          <button type="button" class="ds-filter-chip" data-filter="missing" onclick="setScoreFilterMode('missing', this)">Chưa nhập</button>
+        </div>
+      </div>
+
+      <div class="score-actionbar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <button type="button" class="btn btn-primary" onclick="saveScoreSheet('none')"><i class="bi bi-save2"></i> Lưu bảng điểm</button>
+        <button type="button" class="btn btn-violet" onclick="openScoreGroupPreviewModal()"><i class="bi bi-send-check"></i> Xem trước &amp; Gửi Nhóm Zalo (PNG/Excel)</button>
+        <button type="button" class="btn btn-success" onclick="sendScoreParentHighlights('high')"><i class="bi bi-trophy"></i> Khen PH (≥9)</button>
+        <button type="button" class="btn btn-warning" onclick="sendScoreParentHighlights('low')"><i class="bi bi-chat-heart"></i> Nhắc PH (≤5)</button>
+        <button type="button" class="btn btn-outline" onclick="downloadScoreTemplate()"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
+        <label class="btn btn-outline" style="margin:0;">
+          <i class="bi bi-upload"></i> Nhập Excel
+          <input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importScoreExcel(this)">
+        </label>
+        <button type="button" class="btn btn-outline" onclick="exportScorePosterPng()"><i class="bi bi-image"></i> Tải ảnh PNG</button>
+        <button type="button" class="btn btn-outline" onclick="copyScoreSummaryText()"><i class="bi bi-clipboard"></i> Copy tóm tắt</button>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th style="width:50px;">#</th><th>Học sinh</th><th style="width:120px;">Điểm (0-10)</th><th>Xếp loại</th><th>Nhận xét giáo viên</th><th class="text-right">Gợi ý</th></tr></thead>
+          <tbody id="ds-table-body"></tbody>
+        </table>
+      </div>
+      <div id="score-poster-stage" class="score-poster-stage-hidden" aria-hidden="true"></div>
+    </section>
+
+    <!-- TAB 4: HOC PHI -->
+    <section id="tab-hp" class="panel">
+      <div id="hp-auto-status-box" class="tuition-auto-card" style="margin-bottom:16px;"></div>
+      <div class="toolbar">
+        <select id="hp-month" onchange="loadTuitionStatus()"></select>
+        <select id="hp-year" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-khoi" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-lop" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-status" onchange="loadTuitionStatus()">
+          <option value="">Tất cả trạng thái</option>
+          <option value="UNPAID">Chưa đóng</option>
+          <option value="PAID">Đã đóng</option>
+        </select>
+        <input type="text" id="hp-search-term" placeholder="Hoặc tìm tên / SĐT (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
+        <button type="button" class="btn btn-primary" onclick="loadTuitionStatus()"><i class="bi bi-search"></i> Tải bảng phí</button>
+        <button type="button" class="btn btn-warning" onclick="sendBulkTuitionZalo()"><i class="bi bi-megaphone"></i> Nhắc phí hàng loạt</button>
+      </div>
+      <div id="hp-summary-bar" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:12px;"></div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Mã HS</th><th>Học sinh &amp; Liên hệ</th><th>Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
+          <tbody id="hp-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: THU VIEN TAI LIEU GOOGLE DRIVE -->
+    <section id="tab-lib" class="panel">
+      <div class="sub-card" style="margin-top:0;margin-bottom:16px;">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <div class="fw-700" style="color:var(--ap-navy-deep);"><i class="bi bi-google"></i> Cấu hình Thư mục Google Drive gốc</div>
+            <div id="lib-folder-status" class="text-sm text-muted mt-1">Đang kiểm tra thư mục Drive...</div>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="lib-folder-id" placeholder="Folder ID Google Drive (tùy chọn)..." style="min-width:260px;">
+            <button type="button" class="btn btn-outline" onclick="saveDocumentLibraryFolder()">Lưu thư mục</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-admin-grid">
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;color:var(--ap-navy-deep);margin-bottom:12px;"><i class="bi bi-cloud-arrow-up-fill"></i> Tải tài liệu mới lên Google Drive</h3>
+          <div id="lib-dropzone" class="doc-dropzone">
+            <i class="bi bi-cloud-upload" style="font-size:28px;color:var(--ap-blue);"></i>
+            <div class="fw-700 mt-1">Kéo thả hoặc bấm để chọn tệp (PDF, Word, Excel, Ảnh — tối đa 15 MB)</div>
+            <div id="lib-selected-file-info" class="text-xs text-muted mt-1">Chưa chọn tệp nào.</div>
+            <input type="file" id="lib-up-file" style="display:none;">
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <label for="lib-up-drive-url">Hoặc dán link / ID tệp Google Drive sẵn có (bất kỳ dung lượng)</label>
+            <input type="url" id="lib-up-drive-url" placeholder="https://drive.google.com/file/d/...">
+          </div>
+          <div class="row">
+            <label for="lib-up-title">Tên tài liệu hiển thị cho Phụ huynh *</label>
+            <input type="text" id="lib-up-title" placeholder="VD: Đề cương ôn tập Giữa kỳ 1 Toán 8">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="row">
+              <label for="lib-up-grade">Khối lớp</label>
+              <select id="lib-up-grade">
+                <option value="Chung">Dùng chung (Tất cả khối)</option>
+                <option value="6">Khối 6</option><option value="7">Khối 7</option><option value="8">Khối 8</option>
+                <option value="9">Khối 9</option><option value="10">Khối 10</option><option value="11">Khối 11</option><option value="12">Khối 12</option>
+              </select>
+            </div>
+            <div class="row">
+              <label for="lib-up-cat">Danh mục</label>
+              <select id="lib-up-cat">
+                <option value="Chuyên đề">Chuyên đề</option>
+                <option value="Đề cương ôn tập" selected>Đề cương ôn tập</option>
+                <option value="Bài giảng">Bài giảng</option>
+                <option value="Đề tham khảo">Đề tham khảo</option>
+                <option value="Hình học">Hình học</option>
+                <option value="Tài liệu khác">Tài liệu khác</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <label for="lib-up-desc">Mô tả ngắn</label>
+            <textarea id="lib-up-desc" rows="2" placeholder="Ghi chú nội dung hoặc hướng dẫn học sinh ôn tập..."></textarea>
+          </div>
+          <div class="flex flex-wrap gap-3" style="margin-bottom:14px;">
+            <label class="inline-check"><input type="checkbox" id="lib-up-publish" checked> Công bố ngay cho Phụ huynh xem</label>
+            <label class="inline-check"><input type="checkbox" id="lib-up-pin"> Ghim nổi bật</label>
+          </div>
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="submitUploadLibraryDocument()"><i class="bi bi-cloud-check-fill"></i> Lưu tài liệu lên Google Drive</button>
+        </div>
+
+        <div>
+          <div class="toolbar" style="margin-bottom:12px;">
+            <select id="lib-filter-grade" onchange="loadAdminDocuments()">
+              <option value="">Tất cả khối</option>
+              <option value="Chung">Dùng chung (Tất cả khối)</option>
+              <option value="6">Khối 6</option><option value="7">Khối 7</option><option value="8">Khối 8</option>
+              <option value="9">Khối 9</option><option value="10">Khối 10</option><option value="11">Khối 11</option><option value="12">Khối 12</option>
+            </select>
+            <select id="lib-filter-cat" onchange="loadAdminDocuments()">
+              <option value="">Tất cả danh mục</option>
+              <option value="Chuyên đề">Chuyên đề</option>
+              <option value="Đề cương ôn tập">Đề cương ôn tập</option>
+              <option value="Bài giảng">Bài giảng</option>
+              <option value="Đề tham khảo">Đề tham khảo</option>
+              <option value="Hình học">Hình học</option>
+              <option value="Tài liệu khác">Tài liệu khác</option>
+            </select>
+            <select id="lib-filter-status" onchange="loadAdminDocuments()">
+              <option value="">Tất cả trạng thái</option>
+              <option value="PUBLISHED">Đã công bố</option>
+              <option value="DRAFT">Bản nháp</option>
+            </select>
+            <input type="text" id="lib-search-term" placeholder="Tìm tài liệu..." oninput="scheduleAdminDocSearch()" style="flex:1;min-width:150px;">
+          </div>
+          <div id="lib-stats-strip" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:10px;"></div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Tài liệu</th><th>Khối</th><th>Danh mục</th><th>Trạng thái</th><th>Cập nhật</th><th class="text-right">Thao tác</th></tr></thead>
+              <tbody id="lib-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PHAT TAI LIEU (6 DOT), BTVN & LICH HOC -->
+    <section id="tab-tl" class="panel">
+      <div class="toolbar">
+        <select id="tl-filter-khoi" onchange="loadMaterialStatus()"></select>
+        <select id="tl-filter-lop" onchange="loadMaterialStatus()"></select>
+        <button type="button" class="btn btn-outline" onclick="loadMaterialStatus()"><i class="bi bi-arrow-clockwise"></i> Tải phát tài liệu</button>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Mã HS</th><th>Họ tên</th><th>Lớp</th><th class="text-center">Đợt 1</th><th class="text-center">Đợt 2</th><th class="text-center">Đợt 3</th><th class="text-center">Đợt 4</th><th class="text-center">Đợt 5</th><th class="text-center">Đợt 6</th></tr></thead>
+          <tbody id="tl-table-body"></tbody>
+        </table>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;">
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:10px;"><i class="bi bi-journal-text"></i> Giao BTVN &amp; Học liệu nhóm lớp</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <select id="hw-khoi" onchange="loadHomeworkList()"></select>
+            <select id="hw-lop" onchange="loadHomeworkList()"></select>
+          </div>
+          <div class="row"><label for="hw-title">Tiêu đề BTVN</label><input type="text" id="hw-title" placeholder="VD: Phiếu bài tập Hình học tuần 12"></div>
+          <div class="row"><label for="hw-url">Link tài liệu / bài tập</label><input type="url" id="hw-url" placeholder="https://drive.google.com/..."></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <input type="date" id="hw-deadline" title="Hạn nộp">
+            <input type="text" id="hw-note" placeholder="Ghi chú thêm...">
+          </div>
+          <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:12px;">
+            <label class="inline-check"><input type="checkbox" id="hw-send-zalo" checked> Gửi thông báo vào nhóm Zalo lớp</label>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveAndSendHomework()">Giao &amp; Gửi BTVN</button>
+          </div>
+          <div id="hw-history-list" style="display:grid;gap:8px;"></div>
+        </div>
+
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:10px;"><i class="bi bi-calendar3"></i> Quản lý Thời khóa biểu (90 phút/buổi)</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <select id="sc-khoi"></select>
+            <select id="sc-lop"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input type="text" id="sc-thu" placeholder="Buổi 1 - Thứ (VD: Thứ 3)">
+            <input type="text" id="sc-gio" placeholder="Giờ bắt đầu (VD: 17:30)">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <input type="text" id="sc-thu-2" placeholder="Buổi 2 - Thứ (tùy chọn)">
+            <input type="text" id="sc-gio-2" placeholder="Giờ bắt đầu (VD: 17:30)">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <input type="text" id="sc-phong" placeholder="Phòng học (VD: Phòng 1)">
+            <input type="text" id="sc-gv" placeholder="Giáo viên (VD: Thầy Hải)">
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="margin-bottom:12px;" onclick="saveAdminSchedule()">Lưu lịch học</button>
+          <div id="schedule-admin-list" style="display:grid;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: BAO CAO & IN THONG BAO HOC PHI A4/A5 V4.32 -->
+    <section id="tab-tk" class="panel">
+      <div class="toolbar">
+        <select id="tk-thang" onchange="loadReportBundle()"></select>
+        <select id="tk-nam" onchange="loadReportBundle()"></select>
+        <select id="tk-khoi" onchange="loadReportBundle()"></select>
+        <select id="tk-lop" onchange="loadReportBundle()"></select>
+        <button type="button" class="btn btn-primary" onclick="loadReportBundle()"><i class="bi bi-arrow-repeat"></i> Tải báo cáo tháng</button>
+        <button type="button" class="btn btn-success" onclick="exportPaidTransferExcel()"><i class="bi bi-file-earmark-excel"></i> Xuất Excel Chuyển khoản</button>
+        <button type="button" class="btn btn-warning" onclick="sendAllClassLessons()"><i class="bi bi-send"></i> Gửi số buổi TẤT CẢ nhóm lớp</button>
+      </div>
+
+      <div class="dashboard-stats" style="margin-bottom:16px;">
+        <div class="stat-card"><div class="stat-icon icon-blue"><i class="bi bi-cash-stack"></i></div><div class="stat-info"><h3>Tổng doanh thu</h3><p id="tk-kpi-total">0 đ</p><div class="text-xs text-muted">TM: <b id="tk-kpi-cash">0 đ</b> • CK: <b id="tk-kpi-transfer">0 đ</b></div></div></div>
+        <div class="stat-card"><div class="stat-icon icon-green"><i class="bi bi-check-circle"></i></div><div class="stat-info"><h3>Tỉ lệ hoàn tất phí</h3><p id="tk-kpi-paid-ratio">0/0</p></div></div>
+        <div class="stat-card"><div class="stat-icon icon-red"><i class="bi bi-exclamation-triangle"></i></div><div class="stat-info"><h3>Nợ 2 tháng • Vắng 2K</h3><p><span id="tk-kpi-unpaid2">0 HS</span> • <span id="tk-kpi-absent2k">0 HS</span></p></div></div>
+      </div>
+
+      <div class="section-title"><i class="bi bi-calendar-check"></i> Thống kê số buổi dạy &amp; Nhóm Zalo lớp</div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>Lớp</th><th>Tổng buổi</th><th>Các ngày học</th><th>Nhóm Zalo lớp</th><th class="text-right">Gửi báo cáo</th></tr></thead>
+          <tbody id="tk-lesson-body"></tbody>
+        </table>
+      </div>
+
+      <!-- MAU IN THONG BAO HOC PHI A5 & A4 (GIU CHINH XAC V4.32) -->
+      <div class="notice-module">
+        <div class="notice-title-row">
+          <div>
+            <h3 style="color:#072042;font-size:18px;">In Thông báo Học phí A5 &amp; A4 (Chuẩn V4.32)</h3>
+            <div class="text-xs text-muted">Dùng bộ lọc Tháng/Năm/Khối/Lớp ở trên • Giấy A5 dọc (148×210 mm) hoặc A4 ngang 2 phiếu (297×210 mm).</div>
+          </div>
+          <span class="notice-tag">Ký tên: Lê Quốc Hải • Logo in A5</span>
+        </div>
+
+        <div class="notice-controls">
+          <button type="button" id="notice-load-btn" class="btn btn-primary" onclick="loadTuitionNoticeRows()"><i class="bi bi-list-check"></i> Lấy danh sách chưa đóng</button>
+          <button type="button" class="btn btn-outline" onclick="noticeResetLetter()">Khôi phục lời nhắn mẫu</button>
+          <span class="notice-rule-pill">Quy tắc: chỉ lấy HS đủ điều kiện kỳ học &amp; chưa ghi nhận thu tháng đang chọn</span>
+        </div>
+
+        <div class="notice-edit" style="margin-top:12px;">
+          <label for="notice-letter" style="font-weight:700;font-size:13px;display:block;margin-bottom:6px;">Lời nhắn trên phiếu thông báo:</label>
+          <textarea id="notice-letter" rows="4"></textarea>
+        </div>
+
+        <div id="notice-summary" class="notice-summary">Chọn bộ lọc ở trên rồi bấm "Lấy danh sách chưa đóng".</div>
+
+        <div class="table-responsive" style="max-height:320px;overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42px;"><input type="checkbox" id="notice-all" onchange="noticeSelectAll(this.checked)"></th>
+                <th>Học sinh</th><th>Lớp</th><th>Học phí tháng</th><th>Đã đóng</th><th>Còn thiếu</th><th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="notice-list">
+              <tr><td colspan="7" class="notice-empty">Chưa có dữ liệu; bấm "Lấy danh sách chưa đóng" để tải.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="notice-actions" style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" onclick="noticeOpenPreview('a4', true)"><i class="bi bi-printer-fill"></i> In A4 ngang (2 phiếu/tờ)</button>
+          <button type="button" class="btn btn-success" onclick="noticeOpenPreview('a5', true)"><i class="bi bi-printer"></i> In A5 dọc (1 phiếu/tờ)</button>
+          <button type="button" class="btn btn-outline" onclick="noticeDownloadPdf('a4')"><i class="bi bi-file-pdf-fill"></i> Tải PDF A4 (Lossless 2.65×)</button>
+          <button type="button" class="btn btn-outline" onclick="noticeDownloadPdf('a5')"><i class="bi bi-file-pdf"></i> Tải PDF A5 (Lossless 2.65×)</button>
+        </div>
+      </div>
+
+      <!-- BAO CAO TINH HINH NHIEU THANG -->
+      <div class="sub-card">
+        <div class="section-title" style="margin-top:0;"><i class="bi bi-graph-up-arrow"></i> Báo cáo Tình hình học tập &amp; Nhắc nợ gộp nhiều tháng</div>
+        <div class="flex flex-wrap gap-2 items-center" style="margin-bottom:10px;">
+          <select id="sit-year" style="width:120px;"></select>
+          <input type="text" id="sit-search-term" placeholder="Tìm thêm tên / SĐT HS (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadSituationReport()">Xem tổng hợp nhiều tháng</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="sendBulkSituationZalo()">Gửi tình hình hàng loạt</button>
+          <button type="button" class="btn btn-warning btn-sm" onclick="sendBulkMultiMonthZalo()">Nhắc nợ gộp hàng loạt</button>
+        </div>
+        <div id="sit-month-checks" class="month-checks" style="margin-bottom:12px;"></div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Học sinh</th><th>Chuyên cần</th><th>Học phí các tháng</th><th>Điểm kiểm tra</th><th class="text-right">Gửi Zalo</th></tr></thead>
+            <tbody id="sit-table-body"><tr><td colspan="5" class="text-center text-muted py-3">Chọn Lớp/Tìm kiếm và các tháng rồi bấm "Xem tổng hợp nhiều tháng".</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4 BANG CHI TIET CO THE THU GON -->
+      <details class="report-collapsible" open style="margin-top:16px;">
+        <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-check2-circle"></i> Danh sách Đã đóng học phí tháng</span></summary>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Số tiền</th><th>Hình thức</th><th>Thời gian thu</th></tr></thead><tbody id="tk-paid-body"></tbody></table></div></div>
+      </details>
+      <details class="report-collapsible">
+        <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-hourglass-split"></i> Danh sách Chưa đóng tháng này</span></summary>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức học phí</th></tr></thead><tbody id="tk-unpaid-body"></tbody></table></div></div>
+      </details>
+      <details class="report-collapsible">
+        <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-exclamation-diamond"></i> Nợ học phí 2 tháng liên tiếp</span></summary>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức phí/tháng</th></tr></thead><tbody id="tk-debt2-body"></tbody></table></div></div>
+      </details>
+      <details class="report-collapsible">
+        <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-person-x"></i> Cảnh báo Vắng không phép 2 buổi liên tiếp (2K)</span></summary>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Số buổi K liên tiếp</th><th>Các ngày nghỉ K</th></tr></thead><tbody id="tk-absent2k-body"></tbody></table></div></div>
+      </details>
+    </section>
+
+    <!-- TAB 8: CAI DAT, ZALO GATEWAY & DANG KY HOC -->
+    <section id="tab-st" class="panel">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:12px;"><i class="bi bi-sliders"></i> Cài đặt Trung tâm &amp; Học phí mặc định</h3>
+          <div class="row"><label for="st-tuition-default">Học phí mặc định (VNĐ/tháng)</label><input type="number" id="st-tuition-default" placeholder="VD: 500000"></div>
+          <div class="row"><label for="st-center-phone">Hotline công khai</label><input type="text" id="st-center-phone"></div>
+          <div class="row"><label for="st-center-zalo">Zalo liên hệ</label><input type="text" id="st-center-zalo"></div>
+          <div class="row"><label for="st-center-address">Địa chỉ trung tâm</label><input type="text" id="st-center-address"></div>
+          <div class="row"><label for="st-reg-guide">Hướng dẫn trên form Đăng ký học</label><textarea id="st-reg-guide" rows="2"></textarea></div>
+          <button type="button" class="btn btn-primary" onclick="saveAdminSettings()">Lưu cài đặt trung tâm</button>
+        </div>
+
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:12px;"><i class="bi bi-chat-dots-fill"></i> Cấu hình Zalo Gateway &amp; Hàng đợi</h3>
+          <div id="zalo-queue-box" style="margin-bottom:10px;"></div>
+          <div id="zalo-diag-summary" class="text-xs text-muted" style="margin-bottom:12px;"></div>
+          <div class="row"><label for="zalo-gateway-url-admin">URL Zalo Gateway (HTTPS ngrok/cloudflared)</label><input type="url" id="zalo-gateway-url-admin" placeholder="https://xxxx.ngrok-free.app"></div>
+          <div class="row">
+            <label for="zalo-auth-mode-admin">Chế độ xác thực Gateway</label>
+            <select id="zalo-auth-mode-admin">
+              <option value="strict">strict — Bắt buộc API Key/HMAC chuẩn V4.29+</option>
+              <option value="simple">simple — Tương thích Gateway Flask đơn giản</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveZaloGatewayConfigAdmin()">Lưu Zalo Gateway</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="flushZaloQueue()">Chạy hàng đợi ngay</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="zalo-test-phone" placeholder="SĐT kiểm thử (ZALO_TEST_RECIPIENT_PHONE)..." style="flex:1;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="sendZaloTest()">Gửi thử Zalo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:8px;">
+          <h3 style="font-size:16px;margin:0;"><i class="bi bi-folder-symlink-fill"></i> Thư mục Google Drive Thư viện Tài liệu (<code>AN_PHUC_THU_VIEN_TAI_LIEU</code>)</h3>
+        </div>
+        <div id="st-doc-folder-status" class="text-sm text-muted" style="margin-bottom:10px;">Đang kiểm tra thư mục Drive...</div>
+        <div class="flex flex-wrap gap-2">
+          <input type="text" id="st-doc-folder-id" placeholder="Để trống để tự tạo AN_PHUC_THU_VIEN_TAI_LIEU hoặc dán Folder ID mới..." style="flex:1;min-width:260px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveDocumentLibraryFolder('st-doc-folder-id')">Lưu Folder ID</button>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
+          <h3 style="font-size:16px;margin:0;"><i class="bi bi-person-check-fill"></i> Danh sách Đăng ký tư vấn học mới</h3>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadRegistrations()">Làm mới</button>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Học sinh</th><th>Khối</th><th>SĐT Phụ huynh</th><th>Ghi chú</th><th>Trạng thái</th><th class="text-right">Xử lý</th></tr></thead>
+            <tbody id="reg-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px;">
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:10px;"><i class="bi bi-wrench-adjustable-circle"></i> Bảo trì Hệ thống V5.0 &amp; Mật khẩu</h3>
+          <div class="flex flex-wrap gap-2" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="runSetupSystemV50()">Khởi tạo / Kiểm tra V5.0 (setupSystemV50)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="promptStagingApiUrl()">Đổi URL Backend Staging</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="runPromoteSchoolYear()">Chuyển năm học</button>
+          </div>
+          <div class="row"><label for="st-old-pw">Mật khẩu hiện tại</label><input type="password" id="st-old-pw" autocomplete="current-password"></div>
+          <div class="row"><label for="st-new-pw">Mật khẩu mới (≥ 10 ký tự, Hoa/thường/số/ký tự đặc biệt)</label><input type="password" id="st-new-pw" autocomplete="new-password"></div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="changeAdminPasswordAction()">Đổi mật khẩu quản trị</button>
+        </div>
+
+        <div class="sub-card" style="margin-top:0;">
+          <h3 style="font-size:16px;margin-bottom:10px;"><i class="bi bi-shield-check"></i> Nhật ký bảo mật gần đây</h3>
+          <div id="security-logs-box" style="max-height:260px;overflow:auto;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4. MODALS & OVERLAYS ==================== -->
+  <div id="modal-login" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box login-modal-card">
+      <div class="login-shield"><i class="bi bi-shield-lock-fill"></i></div>
+      <h2 style="color:var(--ap-navy-deep);margin-bottom:6px;">Đăng nhập Giáo viên V5.0</h2>
+      <p class="text-sm text-muted" style="margin-bottom:14px;">Xác thực tài khoản quản trị để truy cập Google Sheets &amp; Zalo Gateway</p>
+      <form onsubmit="submitAdminLogin(event)">
+        <div class="row" style="text-align:left;">
+          <label for="login-username">Tên đăng nhập</label>
+          <input type="text" id="login-username" value="admin" autocomplete="username" required>
+        </div>
+        <div class="row" style="text-align:left;">
+          <label for="login-password">Mật khẩu quản trị</label>
+          <input type="password" id="login-password" autocomplete="current-password" required>
+        </div>
+        <div class="login-actions">
+          <button type="button" class="btn btn-outline" onclick="closeLoginModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        </div>
+      </form>
+      <div class="login-security-note"><i class="bi bi-info-circle"></i> Nếu dùng bản Staging chưa gắn URL mặc định, hãy bấm "Gắn URL Staging" trên thanh vàng phía trên trước khi đăng nhập.</div>
+    </div>
+  </div>
+
+  <div id="modal-hs" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modal-hs-title" style="color:var(--ap-navy-deep);margin-bottom:14px;">Thông tin học sinh</h3>
+      <form onsubmit="saveStudentForm(event)">
+        <input type="hidden" id="hs-edit-id">
+        <div class="row"><label for="hs-input-name">Họ và tên học sinh *</label><input type="text" id="hs-input-name" required></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row"><label for="hs-input-grade">Khối *</label><select id="hs-input-grade"></select></div>
+          <div class="row"><label for="hs-input-class">Lớp *</label><select id="hs-input-class"></select></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row"><label for="hs-input-phone">SĐT Phụ huynh</label><input type="tel" id="hs-input-phone"></div>
+          <div class="row"><label for="hs-input-zalo">Tên Zalo (nếu không dùng SĐT)</label><input type="text" id="hs-input-zalo"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row"><label for="hs-input-fee">Học phí riêng (VNĐ)</label><input type="number" id="hs-input-fee" placeholder="Để trống nếu dùng mặc định"></div>
+          <div class="row"><label for="hs-input-enroll">Ngày nhập học</label><input type="date" id="hs-input-enroll"></div>
+        </div>
+        <div class="row"><label for="hs-input-email">Email (tùy chọn)</label><input type="email" id="hs-input-email"></div>
+        <div class="row"><label for="hs-input-note">Ghi chú</label><textarea id="hs-input-note" rows="2"></textarea></div>
+        <div class="login-actions">
+          <button type="button" class="btn btn-outline" onclick="closeStudentModal()">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu học sinh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-zalo-unreachable" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="flex items-center justify-between" style="margin-bottom:12px;">
+        <h3 style="color:var(--ap-navy-deep);">Học sinh lỗi gửi Zalo hoặc chưa có SĐT liên hệ</h3>
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeUnreachableZaloModal()">Đóng</button>
+      </div>
+      <div class="table-responsive" style="max-height:60vh;overflow:auto;">
+        <table>
+          <thead><tr><th>Mã HS</th><th>Học sinh</th><th>SĐT / Zalo</th><th>Nguyên nhân</th><th class="text-right">Thử lại</th></tr></thead>
+          <tbody id="zalo-unreachable-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="score-media-modal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="flex items-center justify-between" style="margin-bottom:12px;">
+        <div>
+          <h3 style="color:var(--ap-navy-deep);">Xem trước &amp; Duyệt gửi Báo cáo điểm vào Nhóm Zalo</h3>
+          <div class="text-xs text-muted">Nhóm đích: <strong id="sm-group-target">—</strong></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeScoreMediaModal()">Đóng</button>
+      </div>
+      <div class="score-media-layout">
+        <div class="score-media-section">
+          <div class="score-media-options">
+            <label><input type="checkbox" id="sm-opt-text" checked> <span>Gửi tin nhắn tóm tắt bảng điểm</span></label>
+            <label><input type="checkbox" id="sm-opt-png" checked> <span>Đính kèm ảnh Poster bảng điểm (PNG)</span></label>
+            <label><input type="checkbox" id="sm-opt-excel" checked> <span>Đính kèm file Excel kết quả (.xlsx)</span></label>
+          </div>
+          <label for="sm-message-box" class="fw-700 text-sm">Nội dung tin nhắn gửi nhóm:</label>
+          <textarea id="sm-message-box" rows="6" style="margin:6px 0 10px;"></textarea>
+          <div id="sm-status-box" style="margin-bottom:12px;"></div>
+          <button type="button" id="sm-approve-btn" class="btn btn-primary" style="width:100%;" onclick="approveAndSendScoreGroup()">
+            <i class="bi bi-check2-circle"></i> Giáo viên xác nhận &amp; Gửi vào Nhóm Zalo
+          </button>
+        </div>
+        <div class="score-media-section">
+          <div class="fw-700 text-sm" style="margin-bottom:8px;">Xem trước ảnh bảng điểm PNG:</div>
+          <div class="score-media-image-area"><img id="sm-png-preview" alt="Xem trước bảng điểm PNG" style="max-width:100%;height:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-doc-edit" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 style="color:var(--ap-navy-deep);margin-bottom:12px;">Chỉnh sửa thông tin tài liệu</h3>
+      <form onsubmit="saveEditLibraryDoc(event)">
+        <input type="hidden" id="doc-edit-id">
+        <div class="row"><label for="doc-edit-title">Tên tài liệu *</label><input type="text" id="doc-edit-title" required></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row">
+            <label for="doc-edit-grade">Khối lớp</label>
+            <select id="doc-edit-grade">
+              <option value="Chung">Dùng chung (Tất cả khối)</option>
+              <option value="6">Khối 6</option><option value="7">Khối 7</option><option value="8">Khối 8</option>
+              <option value="9">Khối 9</option><option value="10">Khối 10</option><option value="11">Khối 11</option><option value="12">Khối 12</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="doc-edit-cat">Danh mục</label>
+            <select id="doc-edit-cat">
+              <option value="Chuyên đề">Chuyên đề</option>
+              <option value="Đề cương ôn tập">Đề cương ôn tập</option>
+              <option value="Bài giảng">Bài giảng</option>
+              <option value="Đề tham khảo">Đề tham khảo</option>
+              <option value="Hình học">Hình học</option>
+              <option value="Tài liệu khác">Tài liệu khác</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <label for="doc-edit-status">Trạng thái công bố</label>
+          <select id="doc-edit-status">
+            <option value="PUBLISHED">PUBLISHED — Phụ huynh xem được</option>
+            <option value="DRAFT">DRAFT — Ẩn (bản nháp)</option>
+          </select>
+        </div>
+        <div class="row"><label for="doc-edit-desc">Mô tả</label><textarea id="doc-edit-desc" rows="2"></textarea></div>
+        <div class="row"><label class="inline-check"><input type="checkbox" id="doc-edit-pin"> Ghim nổi bật đầu danh sách</label></div>
+        <div class="login-actions">
+          <button type="button" class="btn btn-outline" onclick="closeEditLibraryDocModal()">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-doc-preview" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-box doc-preview-dialog">
+      <div class="doc-preview-head">
+        <strong id="doc-preview-title" style="color:var(--ap-navy-deep);">Xem trước tài liệu</strong>
+        <div class="flex gap-2">
+          <a id="doc-preview-download" class="btn btn-sm btn-primary" href="#" target="_blank" rel="noopener"><i class="bi bi-download"></i> Tải xuống</a>
+          <a id="doc-preview-open" class="btn btn-sm btn-outline" href="#" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Mở Drive</a>
+          <button type="button" class="btn btn-sm btn-outline" onclick="closeDocPreviewModal()">Đóng</button>
+        </div>
+      </div>
+      <div class="doc-preview-frame-wrap">
+        <iframe id="doc-preview-iframe" title="Xem trước tài liệu Google Drive" allow="autoplay"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <div id="loader"><div><i class="bi bi-arrow-repeat" style="font-size:28px;color:var(--ap-blue);"></i><div class="fw-700 mt-1">Đang xử lý...</div></div></div>
+
+  <script src="./config.js"></script>
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/api.js"></script>
+  <script defer src="./js/tuition-print.js"></script>
+  <script defer src="./js/parent.js"></script>
+  <script defer src="./js/admin-core.js"></script>
+  <script defer src="./js/admin-scores.js"></script>
+  <script defer src="./js/admin-reports.js"></script>
+  <script defer src="./js/admin-documents.js"></script>
+  <script defer src="./js/main.js"></script>
+</body>
+</html>
