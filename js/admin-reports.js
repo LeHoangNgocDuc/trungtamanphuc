@@ -62,12 +62,12 @@ function renderLessonReportTable_(lessons) {
 function renderReportSubTables_(st) {
   const paidBody = document.getElementById('tk-paid-body');
   if (paidBody) {
-    const list = st.paid_list || [];
+    const list = (st.paid_list || []).slice().sort(compareVietnameseName);
     paidBody.innerHTML = !list.length
       ? '<tr><td colspan="5" class="text-center text-muted py-3">Chưa có học sinh đóng học phí tháng này.</td></tr>'
-      : list.map(r => `
+      : list.map((r, idx) => `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
+          <td><strong>${idx + 1}</strong></td>
           <td>${escapeHtml(r.name)} (${escapeHtml(r.class_info || '')})</td>
           <td>${formatMoneyVN(r.amount || 0)}</td>
           <td><span class="badge ${r.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(r.method || '')}</span></td>
@@ -77,12 +77,12 @@ function renderReportSubTables_(st) {
 
   const unpaidBody = document.getElementById('tk-unpaid-body');
   if (unpaidBody) {
-    const list = st.unpaid_list || [];
+    const list = (st.unpaid_list || []).slice().filter(r => !isStudentFeeExempt(r) && !isStudentPaused(r)).sort(compareVietnameseName);
     unpaidBody.innerHTML = !list.length
       ? '<tr><td colspan="4" class="text-center text-success py-3">Tất cả học sinh đều đã đóng đủ học phí tháng này!</td></tr>'
-      : list.map(r => `
+      : list.map((r, idx) => `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
+          <td><strong>${idx + 1}</strong></td>
           <td>${escapeHtml(r.name)} (${escapeHtml(r.class_info || '')})</td>
           <td>${escapeHtml(r.parent_phone || r.zalo_name || '—')}</td>
           <td>${formatMoneyVN(r.expected_fee || 0)}</td>
@@ -91,12 +91,12 @@ function renderReportSubTables_(st) {
 
   const debt2Body = document.getElementById('tk-debt2-body');
   if (debt2Body) {
-    const list = st.unpaid_two_months_list || [];
+    const list = (st.unpaid_two_months_list || []).slice().filter(r => !isStudentFeeExempt(r) && !isStudentPaused(r)).sort(compareVietnameseName);
     debt2Body.innerHTML = !list.length
       ? '<tr><td colspan="4" class="text-center text-success py-3">Không có học sinh nợ liên tiếp từ 2 tháng.</td></tr>'
-      : list.map(r => `
+      : list.map((r, idx) => `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
+          <td><strong>${idx + 1}</strong></td>
           <td>${escapeHtml(r.name)} (${escapeHtml(r.class_info || '')})</td>
           <td>${escapeHtml(r.parent_phone || r.zalo_name || '—')}</td>
           <td><span class="badge badge-danger">${formatMoneyVN(r.expected_fee || 0)}/tháng</span></td>
@@ -105,12 +105,12 @@ function renderReportSubTables_(st) {
 
   const k2Body = document.getElementById('tk-absent2k-body');
   if (k2Body) {
-    const list = st.absent_list || [];
+    const list = (st.absent_list || []).slice().filter(r => !isStudentPaused(r)).sort(compareVietnameseName);
     k2Body.innerHTML = !list.length
       ? '<tr><td colspan="4" class="text-center text-success py-3">Không có học sinh nghỉ không phép từ 2 buổi liên tiếp.</td></tr>'
-      : list.map(r => `
+      : list.map((r, idx) => `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
+          <td><strong>${idx + 1}</strong></td>
           <td>${escapeHtml(r.name)} (${escapeHtml(r.class_info || '')})</td>
           <td><span class="badge badge-danger">${r.absent_count || 2} buổi K</span></td>
           <td class="text-xs">${escapeHtml(r.absent_dates || '')}</td>
@@ -231,33 +231,42 @@ async function loadSituationReport() {
       months: sel.months,
       periods: sel.periods
     }, 'GET');
-    const items = Array.isArray(res?.data) ? res.data : [];
+    const items = (Array.isArray(res?.data) ? res.data : []).slice().sort(compareVietnameseName);
     window.CURRENT_SITUATION_ROWS = items;
     if (!items.length) {
       tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Không tìm thấy học sinh phù hợp.</td></tr>';
       return;
     }
-    tbody.innerHTML = items.map(r => `
+    tbody.innerHTML = items.map((r, idx) => {
+      const badges = [
+        isStudentPaused(r) ? '<span class="badge badge-warning" style="margin-left:6px;">Nghỉ tạm thời</span>' : '',
+        isStudentFeeExempt(r) ? '<span class="badge badge-info" style="margin-left:6px;">Miễn phí</span>' : ''
+      ].filter(Boolean).join('');
+      const feeBlock = isStudentFeeExempt(r)
+        ? '<span class="badge badge-info">Miễn học phí</span>'
+        : isStudentPaused(r)
+          ? '<span class="badge badge-warning">Nghỉ tạm thời</span>'
+          : `<div class="text-success">Đã đóng: ${escapeHtml(r.paid_months || '—')} (${formatMoneyVN(r.paid_total || 0)})</div>${r.unpaid_months ? `<div class="text-danger">Chưa đóng: ${escapeHtml(r.unpaid_months)} (${formatMoneyVN(r.unpaid_total || 0)})</div>` : ''}`;
+      return `
       <tr>
+        <td><strong>${idx + 1}</strong></td>
         <td>
-          <div class="fw-700">${escapeHtml(r.name)}</div>
-          <div class="text-xs text-muted">${escapeHtml(r.student_id)} • ${escapeHtml(r.class_info)}</div>
+          <div class="fw-700">${escapeHtml(r.name)}${badges}</div>
+          <div class="text-xs text-muted">${escapeHtml(r.class_info || '—')}</div>
         </td>
         <td class="text-xs">
           Có mặt: <strong>${r.present_count}/${r.total_sessions}</strong> • P: ${r.permitted_absence_count} • <span class="text-danger">K: ${r.unexcused_absence_count}</span>
         </td>
-        <td class="text-xs">
-          <div class="text-success">Đã đóng: ${escapeHtml(r.paid_months || '—')} (${formatMoneyVN(r.paid_total || 0)})</div>
-          ${r.unpaid_months ? `<div class="text-danger">Chưa đóng: ${escapeHtml(r.unpaid_months)} (${formatMoneyVN(r.unpaid_total || 0)})</div>` : ''}
-        </td>
+        <td class="text-xs">${feeBlock}</td>
         <td class="text-xs text-muted">${escapeHtml(r.scores_summary || 'Chưa có điểm')}</td>
         <td class="text-right">
           <div class="row-actions">
             <button class="btn btn-xs btn-outline" onclick="sendOneSituationZalo('${escapeJsSingle(r.student_id)}')">Gửi tình hình</button>
-            ${r.unpaid_periods?.length ? `<button class="btn btn-xs btn-primary" onclick="sendOneMultiMonthZalo('${escapeJsSingle(r.student_id)}')">Nhắc gộp</button>` : ''}
+            ${r.unpaid_periods?.length && !isStudentFeeExempt(r) && !isStudentPaused(r) ? `<button class="btn btn-xs btn-primary" onclick="sendOneMultiMonthZalo('${escapeJsSingle(r.student_id)}')">Nhắc gộp</button>` : ''}
           </div>
         </td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
   }

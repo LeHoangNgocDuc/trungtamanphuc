@@ -191,6 +191,7 @@ function scheduleStudentSearch() {
 async function loadStudentsPage(page = 1) {
   const grade = document.getElementById('hs-filter-khoi')?.value || '';
   const className = document.getElementById('hs-filter-lop')?.value || '';
+  const status = document.getElementById('hs-filter-status')?.value || '';
   const term = document.getElementById('hs-search-term')?.value.trim() || '';
   const tbody = document.getElementById('hs-table-body');
   if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Đang tải danh sách học sinh...</td></tr>';
@@ -201,15 +202,21 @@ async function loadStudentsPage(page = 1) {
       pageSize: window.studentPageState.page_size,
       grade,
       className,
+      status,
       term
     }, 'GET');
     const d = res?.data || {};
+    let items = Array.isArray(d.items) ? d.items.slice() : [];
+    if (status === 'ACTIVE') items = items.filter(s => !isStudentPaused(s));
+    else if (status === 'PAUSED') items = items.filter(s => isStudentPaused(s));
+    else if (status === 'EXEMPT') items = items.filter(s => isStudentFeeExempt(s));
+    items.sort(compareVietnameseName);
     window.studentPageState = {
       page: d.page || 1,
       page_size: d.pageSize || d.page_size || 40,
-      total: d.total || 0,
+      total: d.total ?? items.length,
       total_pages: d.totalPages || d.total_pages || 1,
-      items: d.items || []
+      items
     };
     renderStudentsTable();
   } catch (err) {
@@ -221,19 +228,34 @@ function renderStudentsTable() {
   const tbody = document.getElementById('hs-table-body');
   const pager = document.getElementById('hs-pagination');
   if (!tbody) return;
-  const items = window.studentPageState.items || [];
+  const items = (window.studentPageState.items || []).slice().sort(compareVietnameseName);
+  const currentPage = Number(window.studentPageState.page || 1);
+  const pageSize = Number(window.studentPageState.page_size || 40);
   if (!items.length) {
     tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Không tìm thấy học sinh phù hợp.</td></tr>';
   } else {
-    tbody.innerHTML = items.map(s => {
+    tbody.innerHTML = items.map((s, idx) => {
+      const stt = (currentPage - 1) * pageSize + idx + 1;
       const enroll = s.enrollment_date ? formatDateVN(s.enrollment_date) : '—';
       const encoded = encodeURIComponent(JSON.stringify(s));
       const clsLabel = `K${s.grade || ''}-${s.class || ''}`;
+      const exempt = isStudentFeeExempt(s);
+      const paused = isStudentPaused(s);
+      const nameBadges = [
+        paused ? '<span class="badge badge-warning" style="margin-left:6px;">Nghỉ tạm thời</span>' : '',
+        exempt ? '<span class="badge badge-info" style="margin-left:6px;">Miễn phí</span>' : ''
+      ].filter(Boolean).join('');
+      const feeStatusHtml = [
+        exempt
+          ? '<span class="badge badge-info">Miễn học phí</span>'
+          : (s.custom_fee ? formatMoneyVN(s.custom_fee) : '<span class="text-xs text-muted">Mặc định</span>'),
+        paused ? '<div style="margin-top:4px;"><span class="badge badge-warning">Nghỉ tạm thời</span></div>' : ''
+      ].filter(Boolean).join('');
       return `
         <tr>
-          <td><strong>${escapeHtml(s.student_id)}</strong></td>
+          <td><strong>${stt}</strong></td>
           <td>
-            <div class="fw-700">${escapeHtml(s.name)}</div>
+            <div class="fw-700">${escapeHtml(s.name)}${nameBadges}</div>
             <div class="text-xs text-muted">Nhập học: ${escapeHtml(enroll)}</div>
           </td>
           <td><span class="badge badge-primary">${escapeHtml(clsLabel)}</span></td>
@@ -241,7 +263,7 @@ function renderStudentsTable() {
             <div class="text-sm">${escapeHtml(s.parent_phone || 'Chưa có SĐT')}</div>
             <div class="text-xs text-muted">${s.zalo_name ? `Zalo: ${escapeHtml(s.zalo_name)}` : '—'}</div>
           </td>
-          <td>${s.custom_fee ? formatMoneyVN(s.custom_fee) : '<span class="text-xs text-muted">Mặc định</span>'}</td>
+          <td>${feeStatusHtml}</td>
           <td class="text-xs text-muted">${escapeHtml(s.note || '—')}</td>
           <td class="text-right">
             <div class="row-actions">
@@ -265,6 +287,20 @@ function renderStudentsTable() {
   }
 }
 
+function toggleStudentExemptFeeInput() {
+  const exemptEl = document.getElementById('hs-input-exempt');
+  const feeEl = document.getElementById('hs-input-fee');
+  if (!exemptEl || !feeEl) return;
+  if (exemptEl.checked) {
+    feeEl.value = '';
+    feeEl.disabled = true;
+    feeEl.placeholder = 'Miễn học phí';
+  } else {
+    feeEl.disabled = false;
+    feeEl.placeholder = 'Để trống nếu dùng mặc định';
+  }
+}
+
 function openStudentModal(serializedStudent = null) {
   const modal = document.getElementById('modal-hs');
   if (!modal) return;
@@ -272,7 +308,7 @@ function openStudentModal(serializedStudent = null) {
   if (serializedStudent) {
     try { st = typeof serializedStudent === 'string' ? JSON.parse(serializedStudent) : serializedStudent; } catch (_e) { st = null; }
   }
-  document.getElementById('modal-hs-title').textContent = st ? `Cập nhật học sinh (${st.student_id})` : 'Thêm học sinh mới';
+  document.getElementById('modal-hs-title').textContent = st ? `Cập nhật học sinh: ${st.name || ''}` : 'Thêm học sinh mới';
   document.getElementById('hs-edit-id').value = st ? (st.student_id || '') : '';
   document.getElementById('hs-input-name').value = st ? (st.name || '') : '';
   const gradeVal = st ? String(st.grade || '6') : (document.getElementById('hs-filter-khoi')?.value || '6');
@@ -285,6 +321,11 @@ function openStudentModal(serializedStudent = null) {
   document.getElementById('hs-input-email').value = st ? (st.email || '') : '';
   document.getElementById('hs-input-enroll').value = st && st.enrollment_date ? String(st.enrollment_date).slice(0, 10) : todayLocalISO();
   document.getElementById('hs-input-note').value = st ? (st.note || '') : '';
+  const statusEl = document.getElementById('hs-input-status');
+  if (statusEl) statusEl.value = st ? getStudentStatus(st) : 'Đang học';
+  const exemptEl = document.getElementById('hs-input-exempt');
+  if (exemptEl) exemptEl.checked = st ? isStudentFeeExempt(st) : false;
+  toggleStudentExemptFeeInput();
   modal.style.display = 'flex';
 }
 
@@ -296,6 +337,8 @@ function closeStudentModal() {
 async function saveStudentForm(event) {
   if (event) event.preventDefault();
   const editId = document.getElementById('hs-edit-id').value.trim();
+  const isExempt = Boolean(document.getElementById('hs-input-exempt')?.checked);
+  const feeVal = document.getElementById('hs-input-fee').value.trim();
   const payload = {
     id: editId,
     name: document.getElementById('hs-input-name').value.trim(),
@@ -303,7 +346,9 @@ async function saveStudentForm(event) {
     className: document.getElementById('hs-input-class').value,
     parent_phone: document.getElementById('hs-input-phone').value.trim(),
     zalo_name: document.getElementById('hs-input-zalo').value.trim(),
-    custom_fee: document.getElementById('hs-input-fee').value.trim(),
+    custom_fee: isExempt ? '' : feeVal,
+    fee_exempt: isExempt ? 'TRUE' : 'FALSE',
+    student_status: document.getElementById('hs-input-status')?.value || 'Đang học',
     email: document.getElementById('hs-input-email').value.trim(),
     enrollment_date: document.getElementById('hs-input-enroll').value.trim(),
     note: document.getElementById('hs-input-note').value.trim()
@@ -328,7 +373,7 @@ async function saveStudentForm(event) {
 }
 
 async function confirmDeleteStudent(studentId, name) {
-  if (!confirm(`Xác nhận xóa vĩnh viễn học sinh ${name} (${studentId}) khỏi danh sách?`)) return;
+  if (!confirm(`Xác nhận xóa vĩnh viễn học sinh ${name} khỏi danh sách?`)) return;
   loading(true);
   try {
     await callAPI('deleteStudent', { id: studentId }, 'POST');
@@ -358,7 +403,7 @@ async function loadAttendanceClass() {
 
   try {
     const res = await callAPI('getStudentsByClass', { grade, className, date }, 'GET');
-    const items = Array.isArray(res?.data) ? res.data : [];
+    const items = (Array.isArray(res?.data) ? res.data : []).slice().sort(compareVietnameseName);
     window.currentAttendanceRows = items;
     if (!items.length) {
       tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">Lớp ${escapeHtml(grade + className)} chưa có học sinh nhập học trước hoặc trong ngày ${escapeHtml(formatDateVN(date))}.</td></tr>`;
@@ -366,12 +411,13 @@ async function loadAttendanceClass() {
     }
     tbody.innerHTML = items.map((s, idx) => {
       const curStatus = s.status || 'Present';
+      const exemptBadge = isStudentFeeExempt(s) ? ' <span class="badge badge-info">Miễn phí</span>' : '';
       return `
         <tr data-sid="${escapeHtml(s.student_id)}">
-          <td>${idx + 1}</td>
+          <td><strong>${idx + 1}</strong></td>
           <td>
-            <div class="fw-700">${escapeHtml(s.name)}</div>
-            <div class="text-xs text-muted">${escapeHtml(s.student_id)} • ${escapeHtml(s.parent_phone || s.zalo_name || 'Chưa có liên hệ')}</div>
+            <div class="fw-700">${escapeHtml(s.name)}${exemptBadge}</div>
+            <div class="text-xs text-muted">${escapeHtml(s.parent_phone || s.zalo_name || 'Chưa có liên hệ')}</div>
           </td>
           <td>
             <div class="att-pill-group" data-idx="${idx}">
@@ -481,17 +527,25 @@ async function loadTuitionStatus() {
     }
 
     if (statusFilter === 'PAID') rows = rows.filter(r => r.is_paid);
-    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid);
+    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid && !isStudentFeeExempt(r) && !isStudentPaused(r));
+    if (statusFilter === 'EXEMPT') rows = rows.filter(r => isStudentFeeExempt(r));
+    if (statusFilter === 'PAUSED') rows = rows.filter(r => isStudentPaused(r));
+    rows.sort(compareVietnameseName);
     window.currentTuitionRows = rows;
 
-    const totalNeed = rows.reduce((s, r) => s + Number(r.custom_fee || r.amount || 0), 0);
+    const billableRows = rows.filter(r => !isStudentFeeExempt(r) && !isStudentPaused(r));
+    const totalNeed = billableRows.reduce((s, r) => s + Number(r.custom_fee || r.amount || 0), 0);
     const paidSum = rows.filter(r => r.is_paid).reduce((s, r) => s + Number(r.amount || 0), 0);
-    const unpaidCount = rows.filter(r => !r.is_paid).length;
+    const unpaidCount = billableRows.filter(r => !r.is_paid).length;
+    const exemptCount = rows.filter(r => isStudentFeeExempt(r)).length;
+    const pausedCount = rows.filter(r => isStudentPaused(r)).length;
     const elSum = document.getElementById('hp-summary-bar');
     if (elSum) {
       elSum.innerHTML = `
         <span>Tổng HS: <strong>${rows.length}</strong></span>
         <span>Chưa đóng: <strong class="text-danger">${unpaidCount}</strong></span>
+        ${exemptCount > 0 ? `<span>Miễn phí: <strong>${exemptCount}</strong></span>` : ''}
+        ${pausedCount > 0 ? `<span>Nghỉ tạm thời: <strong>${pausedCount}</strong></span>` : ''}
         <span>Đã thu: <strong class="text-success">${formatMoneyVN(paidSum)}</strong> / ${formatMoneyVN(totalNeed)}</span>`;
     }
 
@@ -500,32 +554,41 @@ async function loadTuitionStatus() {
       return;
     }
 
-    tbody.innerHTML = rows.map(r => {
+    tbody.innerHTML = rows.map((r, idx) => {
       const paid = !!r.is_paid;
-      const amount = Number(r.amount || r.custom_fee || 0);
+      const exempt = isStudentFeeExempt(r);
+      const paused = isStudentPaused(r);
+      const amount = (exempt || paused) ? 0 : Number(r.amount || r.custom_fee || 0);
       const methodBadge = paid
         ? `<span class="badge badge-success">${escapeHtml(r.method === 'TM' ? 'Tiền mặt' : r.method === 'CK' ? 'Chuyển khoản' : r.method || 'Đã thu')}</span>`
-        : '<span class="badge badge-danger">Chưa đóng</span>';
+        : paused
+          ? '<span class="badge badge-warning">Nghỉ tạm thời</span>'
+          : exempt
+            ? '<span class="badge badge-info">Miễn học phí</span>'
+            : '<span class="badge badge-danger">Chưa đóng</span>';
+      const actionHtml = (!paid && (exempt || paused))
+        ? ''
+        : (!paid ? `
+            <button class="btn btn-sm btn-primary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','TM',${amount},'${escapeJsSingle(r.name)}')">Thu TM</button>
+            <button class="btn btn-sm btn-secondary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','CK',${amount},'${escapeJsSingle(r.name)}')">Thu CK</button>
+            <button class="btn btn-sm btn-outline" onclick="sendSingleTuitionZalo('${escapeJsSingle(r.student_id)}','PAYMENT_REMINDER',${amount},'')">Nhắc Zalo</button>
+          ` : `
+            <button class="btn btn-sm btn-outline" onclick="sendSingleTuitionZalo('${escapeJsSingle(r.student_id)}','PAYMENT_RECEIVED',${amount},'${escapeJsSingle(r.method || 'TM')}')">Gửi biên nhận</button>
+          `);
       return `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
+          <td><strong>${idx + 1}</strong></td>
           <td>
             <div class="fw-700">${escapeHtml(r.name)}</div>
             <div class="text-xs text-muted">${escapeHtml(r.class_info)} • ${escapeHtml(r.parent_phone || r.zalo_name || 'Chưa có liên hệ')}</div>
           </td>
-          <td>${formatMoneyVN(amount)}</td>
+          <td>${(exempt || paused) && !paid ? '<span class="text-xs text-muted">0 đ</span>' : formatMoneyVN(amount)}</td>
           <td>${methodBadge}</td>
           <td class="text-xs text-muted">${escapeHtml(r.paid_at || '—')}</td>
           <td class="text-right">
             <div class="row-actions">
               <button class="btn btn-sm btn-outline" onclick="openStudentTuitionHistory('${escapeJsSingle(r.student_id)}','${escapeJsSingle(r.name)}')">Lịch sử</button>
-              ${!paid ? `
-                <button class="btn btn-sm btn-primary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','TM',${amount})">Thu TM</button>
-                <button class="btn btn-sm btn-secondary" onclick="markStudentPaid('${escapeJsSingle(r.student_id)}','CK',${amount})">Thu CK</button>
-                <button class="btn btn-sm btn-outline" onclick="sendSingleTuitionZalo('${escapeJsSingle(r.student_id)}','PAYMENT_REMINDER',${amount},'')">Nhắc Zalo</button>
-              ` : `
-                <button class="btn btn-sm btn-outline" onclick="sendSingleTuitionZalo('${escapeJsSingle(r.student_id)}','PAYMENT_RECEIVED',${amount},'${escapeJsSingle(r.method || 'TM')}')">Gửi biên nhận</button>
-              `}
+              ${actionHtml}
             </div>
           </td>
         </tr>`;
@@ -600,8 +663,8 @@ async function loadTuitionHistory() {
       <tr>
         <td><span class="badge badge-info">T${escapeHtml(it.period_label || '')}</span></td>
         <td>
-          <div class="fw-700">${escapeHtml(it.name || it.student_id)}</div>
-          <div class="text-xs text-muted">${escapeHtml(it.student_id)} ${it.class_info ? `• ${escapeHtml(it.class_info)}` : ''}</div>
+          <div class="fw-700">${escapeHtml(it.name || 'Học sinh')}</div>
+          <div class="text-xs text-muted">${escapeHtml(it.class_info || '—')}</div>
         </td>
         <td><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
         <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
@@ -638,7 +701,7 @@ async function openStudentTuitionHistory(studentId, studentName) {
   const tbody = document.getElementById('tui-hist-modal-body');
   if (!modal || !tbody) return;
 
-  if (titleEl) titleEl.textContent = `Lịch sử đóng học phí: ${studentName || studentId} (${studentId})`;
+  if (titleEl) titleEl.textContent = `Lịch sử đóng học phí: ${studentName || 'Học sinh'}`;
   if (sumEl) sumEl.textContent = 'Đang tải dữ liệu...';
   tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Đang tải lịch sử...</td></tr>';
   modal.style.display = 'flex';
@@ -681,16 +744,17 @@ function closeTuitionHistoryModal() {
   if (modal) modal.style.display = 'none';
 }
 
-async function markStudentPaid(studentId, method, defaultAmount) {
+async function markStudentPaid(studentId, method, defaultAmount, studentName = '') {
   const month = document.getElementById('hp-month')?.value;
   const year = document.getElementById('hp-year')?.value;
   const methodLabel = method === 'TM' ? 'Tiền mặt' : 'Chuyển khoản';
-  if (!confirm(`Xác nhận thu học phí T${month}/${year} cho mã ${studentId} bằng ${methodLabel} (${formatMoneyVN(defaultAmount)})?`)) return;
+  const displayName = studentName || 'học sinh';
+  if (!confirm(`Xác nhận thu học phí T${month}/${year} cho ${displayName} bằng ${methodLabel} (${formatMoneyVN(defaultAmount)})?`)) return;
   loading(true);
   try {
     await callAPI('markAsPaid', { id: studentId, month, year, method, amount: defaultAmount }, 'POST');
     clearClientApiCache();
-    showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${studentId}.`);
+    showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${displayName}.`);
     await Promise.all([loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()]);
   } catch (err) {
     showError(err);
@@ -794,20 +858,20 @@ async function openUnreachableZaloModal() {
   try {
     const res = await callAPI('getUnreachableZaloStudents', {}, 'GET');
     const d = res?.data || {};
-    const items = Array.isArray(d.items) ? d.items : [];
+    const items = (Array.isArray(d.items) ? d.items : []).slice().sort(compareVietnameseName);
     window.currentUnreachableRows = items;
     if (!items.length) {
       tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success py-3">Không có học sinh nào bị lỗi hoặc thiếu liên hệ Zalo.</td></tr>';
       return;
     }
-    tbody.innerHTML = items.map(r => `
+    tbody.innerHTML = items.map((r, idx) => `
       <tr>
-        <td><strong>${escapeHtml(r.student_id)}</strong></td>
+        <td><strong>${idx + 1}</strong></td>
         <td>${escapeHtml(r.name)} (${escapeHtml(r.class_info || '')})</td>
         <td>${escapeHtml(r.parent_phone || r.zalo_name || '—')}</td>
         <td class="text-xs text-danger">${escapeHtml(r.reason || r.issue_type || '')}</td>
         <td class="text-right">
-          ${r.retryable ? `<button class="btn btn-sm btn-outline" onclick="retryUnreachableZalo('${escapeJsSingle(r.student_id)}')">Thử lại</button>` : '<span class="text-xs text-muted">Cập nhật SĐT</span>'}
+          ${r.retryable ? `<button class="btn btn-sm btn-outline" onclick="retryUnreachableZalo('${escapeJsSingle(r.student_id)}','${escapeJsSingle(r.name)}')">Thử lại</button>` : '<span class="text-xs text-muted">Cập nhật SĐT</span>'}
         </td>
       </tr>`).join('');
   } catch (err) {
@@ -820,11 +884,11 @@ function closeUnreachableZaloModal() {
   if (modal) modal.style.display = 'none';
 }
 
-async function retryUnreachableZalo(studentId) {
+async function retryUnreachableZalo(studentId, studentName = '') {
   loading(true);
   try {
     await callAPI('retryUnreachableZaloStudent', { student_id: studentId }, 'POST');
-    showToast(`Đã đưa ${studentId} vào hàng đợi thử lại Zalo.`);
+    showToast(`Đã đưa ${studentName || 'học sinh'} vào hàng đợi thử lại Zalo.`);
     await openUnreachableZaloModal();
   } catch (err) {
     showError(err);
@@ -844,21 +908,22 @@ async function loadMaterialStatus() {
 
   try {
     const res = await callAPI('getMaterialStatus', { grade, className }, 'GET');
-    const items = Array.isArray(res?.data) ? res.data : [];
+    const items = (Array.isArray(res?.data) ? res.data : []).slice().sort(compareVietnameseName);
     window.currentMaterialRows = items;
     if (!items.length) {
       tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Chưa có học sinh phù hợp.</td></tr>';
       return;
     }
-    tbody.innerHTML = items.map(r => {
+    tbody.innerHTML = items.map((r, idx) => {
+      const pausedBadge = isStudentPaused(r) ? ' <span class="badge badge-warning">Nghỉ tạm thời</span>' : '';
       const batches = [1, 2, 3, 4, 5, 6].map(b => {
         const val = !!r[`batch${b}`];
-        return `<td class="text-center"><input type="checkbox" ${val ? 'checked' : ''} onchange="toggleMaterialDot('${escapeJsSingle(r.student_id)}', ${b}, this.checked)"></td>`;
+        return `<td class="text-center"><input type="checkbox" ${val ? 'checked' : ''} onchange="toggleMaterialDot('${escapeJsSingle(r.student_id)}', ${b}, this.checked, '${escapeJsSingle(r.name)}')"></td>`;
       }).join('');
       return `
         <tr>
-          <td><strong>${escapeHtml(r.student_id)}</strong></td>
-          <td>${escapeHtml(r.name)}</td>
+          <td><strong>${idx + 1}</strong></td>
+          <td>${escapeHtml(r.name)}${pausedBadge}</td>
           <td><span class="badge badge-primary">${escapeHtml(r.class_info)}</span></td>
           ${batches}
         </tr>`;
@@ -868,10 +933,10 @@ async function loadMaterialStatus() {
   }
 }
 
-async function toggleMaterialDot(studentId, batchNum, checked) {
+async function toggleMaterialDot(studentId, batchNum, checked, studentName = '') {
   try {
     await callAPI('updateMaterialStatus', { id: studentId, batch: batchNum, checked: checked ? 'TRUE' : 'FALSE' }, 'POST');
-    showToast(`Đã cập nhật Đợt ${batchNum} cho ${studentId}.`);
+    showToast(`Đã cập nhật Đợt ${batchNum} cho ${studentName || 'học sinh'}.`);
   } catch (err) {
     showError(err);
     loadMaterialStatus();

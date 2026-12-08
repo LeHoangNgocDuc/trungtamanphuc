@@ -46,6 +46,41 @@ function formatMoneyVN(amount) {
   return Number.isFinite(n) ? n.toLocaleString('vi-VN') : '0';
 }
 
+function isStudentFeeExempt(student) {
+  if (!student) return false;
+  if (student.fee_exempt === true) return true;
+  const s = String(student.fee_exempt || '').trim().toLowerCase();
+  return ['true', '1', 'yes', 'có', 'co', 'mien phi', 'miễn phí', 'exempt'].includes(s);
+}
+
+function getStudentStatus(student) {
+  const s = String((student && student.student_status) || '').trim().toLowerCase();
+  if (['nghi tam thoi', 'nghỉ tạm thời', 'paused', 'pause', 'tam nghi', 'tạm nghỉ', 'inactive'].includes(s)) {
+    return 'Nghỉ tạm thời';
+  }
+  return 'Đang học';
+}
+
+function isStudentPaused(student) {
+  return getStudentStatus(student) === 'Nghỉ tạm thời';
+}
+
+function compareVietnameseName(a, b) {
+  const aName = typeof a === 'string' ? a.trim() : String((a && a.name) || '').trim();
+  const bName = typeof b === 'string' ? b.trim() : String((b && b.name) || '').trim();
+  const aParts = aName ? aName.split(/\s+/) : [];
+  const bParts = bName ? bName.split(/\s+/) : [];
+  const aFirst = (aParts[aParts.length - 1] || '').toLowerCase();
+  const bFirst = (bParts[bParts.length - 1] || '').toLowerCase();
+  const firstDiff = aFirst.localeCompare(bFirst, 'vi');
+  if (firstDiff) return firstDiff;
+  const fullDiff = aName.toLowerCase().localeCompare(bName.toLowerCase(), 'vi');
+  if (fullDiff) return fullDiff;
+  const gradeDiff = (parseInt(a && a.grade, 10) || 0) - (parseInt(b && b.grade, 10) || 0);
+  if (gradeDiff) return gradeDiff;
+  return String((a && a.class) || '').localeCompare(String((b && b.class) || ''), 'vi');
+}
+
 function formatFileSize(bytes) {
   const n = Number(bytes || 0);
   if (!Number.isFinite(n) || n <= 0) return 'Google Drive';

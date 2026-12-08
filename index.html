@@ -251,12 +251,18 @@
       <div class="toolbar">
         <select id="hs-filter-khoi" onchange="loadStudentsPage(1)"></select>
         <select id="hs-filter-lop" onchange="loadStudentsPage(1)"></select>
+        <select id="hs-filter-status" onchange="loadStudentsPage(1)" aria-label="Lọc trạng thái học sinh">
+          <option value="">Tất cả trạng thái</option>
+          <option value="ACTIVE">Đang học</option>
+          <option value="PAUSED">Nghỉ tạm thời</option>
+          <option value="EXEMPT">Miễn học phí</option>
+        </select>
         <input type="text" id="hs-search-term" placeholder="Tìm tên học sinh, SĐT phụ huynh, tên Zalo..." oninput="scheduleStudentSearch()" style="flex:1;min-width:220px;">
         <button type="button" class="btn btn-primary" onclick="openStudentModal()"><i class="bi bi-person-plus-fill"></i> Thêm học sinh</button>
       </div>
       <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng danh sách học sinh">
         <table>
-          <thead><tr><th>Mã HS</th><th>Họ tên &amp; Nhập học</th><th>Lớp</th><th>SĐT PH &amp; Zalo</th><th>Học phí riêng</th><th>Ghi chú</th><th class="text-right">Thao tác</th></tr></thead>
+          <thead><tr><th style="width:56px;">STT</th><th>Họ tên &amp; Nhập học</th><th>Lớp</th><th>SĐT PH &amp; Zalo</th><th>Học phí / Trạng thái</th><th>Ghi chú</th><th class="text-right">Thao tác</th></tr></thead>
           <tbody id="hs-table-body"></tbody>
         </table>
       </div>
@@ -341,6 +347,8 @@
           <option value="">Tất cả trạng thái</option>
           <option value="UNPAID">Chưa đóng</option>
           <option value="PAID">Đã đóng</option>
+          <option value="EXEMPT">Miễn học phí</option>
+          <option value="PAUSED">Nghỉ tạm thời</option>
         </select>
         <input type="text" id="hp-search-term" placeholder="Hoặc tìm tên / SĐT (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
         <button type="button" class="btn btn-primary" onclick="loadTuitionStatus()"><i class="bi bi-search"></i> Tải bảng phí</button>
@@ -349,7 +357,7 @@
       <div id="hp-summary-bar" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:12px;"></div>
       <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng thu học phí theo tháng">
         <table>
-          <thead><tr><th>Mã HS</th><th>Học sinh &amp; Liên hệ</th><th>Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
+          <thead><tr><th style="width:56px;">STT</th><th>Học sinh &amp; Liên hệ</th><th>Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
           <tbody id="hp-table-body"></tbody>
         </table>
       </div>
@@ -490,7 +498,7 @@
       </div>
       <div class="table-responsive">
         <table>
-          <thead><tr><th>Mã HS</th><th>Họ tên</th><th>Lớp</th><th class="text-center">Đợt 1</th><th class="text-center">Đợt 2</th><th class="text-center">Đợt 3</th><th class="text-center">Đợt 4</th><th class="text-center">Đợt 5</th><th class="text-center">Đợt 6</th></tr></thead>
+          <thead><tr><th style="width:56px;">STT</th><th>Họ tên</th><th>Lớp</th><th class="text-center">Đợt 1</th><th class="text-center">Đợt 2</th><th class="text-center">Đợt 3</th><th class="text-center">Đợt 4</th><th class="text-center">Đợt 5</th><th class="text-center">Đợt 6</th></tr></thead>
           <tbody id="tl-table-body"></tbody>
         </table>
       </div>
@@ -662,8 +670,8 @@
         <div id="sit-month-checks" class="month-checks" style="margin-bottom:12px;"></div>
         <div class="table-responsive">
           <table>
-            <thead><tr><th>Học sinh</th><th>Chuyên cần</th><th>Học phí các tháng</th><th>Điểm kiểm tra</th><th class="text-right">Gửi Zalo</th></tr></thead>
-            <tbody id="sit-table-body"><tr><td colspan="5" class="text-center text-muted py-3">Chọn Lớp/Tìm kiếm và các tháng rồi bấm "Xem tổng hợp nhiều tháng".</td></tr></tbody>
+            <thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>Chuyên cần</th><th>Học phí các tháng</th><th>Điểm kiểm tra</th><th class="text-right">Gửi Zalo</th></tr></thead>
+            <tbody id="sit-table-body"><tr><td colspan="6" class="text-center text-muted py-3">Chọn Lớp/Tìm kiếm và các tháng rồi bấm "Xem tổng hợp nhiều tháng".</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -671,19 +679,19 @@
       <!-- 4 BANG CHI TIET CO THE THU GON -->
       <details class="report-collapsible" open style="margin-top:16px;">
         <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-check2-circle"></i> Danh sách Đã đóng học phí tháng</span></summary>
-        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Số tiền</th><th>Hình thức</th><th>Thời gian thu</th></tr></thead><tbody id="tk-paid-body"></tbody></table></div></div>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>Số tiền</th><th>Hình thức</th><th>Thời gian thu</th></tr></thead><tbody id="tk-paid-body"></tbody></table></div></div>
       </details>
       <details class="report-collapsible">
         <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-hourglass-split"></i> Danh sách Chưa đóng tháng này</span></summary>
-        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức học phí</th></tr></thead><tbody id="tk-unpaid-body"></tbody></table></div></div>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức học phí</th></tr></thead><tbody id="tk-unpaid-body"></tbody></table></div></div>
       </details>
       <details class="report-collapsible">
         <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-exclamation-diamond"></i> Nợ học phí 2 tháng liên tiếp</span></summary>
-        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức phí/tháng</th></tr></thead><tbody id="tk-debt2-body"></tbody></table></div></div>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>Liên hệ PH</th><th>Mức phí/tháng</th></tr></thead><tbody id="tk-debt2-body"></tbody></table></div></div>
       </details>
       <details class="report-collapsible">
         <summary class="report-collapse-head"><span class="report-collapse-title"><i class="bi bi-person-x"></i> Cảnh báo Vắng không phép 2 buổi liên tiếp (2K)</span></summary>
-        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th>Mã HS</th><th>Học sinh</th><th>Số buổi K liên tiếp</th><th>Các ngày nghỉ K</th></tr></thead><tbody id="tk-absent2k-body"></tbody></table></div></div>
+        <div class="report-collapse-body"><div class="table-responsive"><table><thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>Số buổi K liên tiếp</th><th>Các ngày nghỉ K</th></tr></thead><tbody id="tk-absent2k-body"></tbody></table></div></div>
       </details>
     </section>
 
@@ -810,6 +818,22 @@
           <div class="row"><label for="hs-input-fee">Học phí riêng (VNĐ)</label><input type="number" id="hs-input-fee" placeholder="Để trống nếu dùng mặc định"></div>
           <div class="row"><label for="hs-input-enroll">Ngày nhập học</label><input type="date" id="hs-input-enroll"></div>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row">
+            <label for="hs-input-status">Trạng thái học tập</label>
+            <select id="hs-input-status">
+              <option value="Đang học">Đang học</option>
+              <option value="Nghỉ tạm thời">Nghỉ tạm thời</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="hs-input-exempt">Chính sách học phí</label>
+            <label style="display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:1px solid var(--ap-border,#dbe2ea);border-radius:10px;background:#f8fafc;cursor:pointer;font-weight:600;margin:0;">
+              <input type="checkbox" id="hs-input-exempt" onchange="toggleStudentExemptFeeInput()" style="width:18px;height:18px;margin:0;">
+              <span>Miễn học phí</span>
+            </label>
+          </div>
+        </div>
         <div class="row"><label for="hs-input-email">Email (tùy chọn)</label><input type="email" id="hs-input-email"></div>
         <div class="row"><label for="hs-input-note">Ghi chú</label><textarea id="hs-input-note" rows="2"></textarea></div>
         <div class="login-actions">
@@ -846,7 +870,7 @@
       </div>
       <div class="table-responsive" style="max-height:60vh;overflow:auto;">
         <table>
-          <thead><tr><th>Mã HS</th><th>Học sinh</th><th>SĐT / Zalo</th><th>Nguyên nhân</th><th class="text-right">Thử lại</th></tr></thead>
+          <thead><tr><th style="width:56px;">STT</th><th>Học sinh</th><th>SĐT / Zalo</th><th>Nguyên nhân</th><th class="text-right">Thử lại</th></tr></thead>
           <tbody id="zalo-unreachable-body"></tbody>
         </table>
       </div>

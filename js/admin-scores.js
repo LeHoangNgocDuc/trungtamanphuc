@@ -53,7 +53,7 @@ async function loadScoreClass() {
 
   try {
     const res = await callAPI('getScoresByClass', ctx, 'GET');
-    const items = Array.isArray(res?.data) ? res.data : [];
+    const items = (Array.isArray(res?.data) ? res.data : []).slice().sort(compareVietnameseName);
     window.SCORE_ROWS = items.map(r => ({ ...r }));
     window.SCORE_DIRTY = false;
     renderScoreTable();
@@ -97,10 +97,10 @@ function renderScoreTable() {
       : '<span class="badge badge-primary">Đạt</span>';
     return `
       <tr>
-        <td>${idx + 1}</td>
+        <td><strong>${idx + 1}</strong></td>
         <td>
           <div class="fw-700">${escapeHtml(r.name)}</div>
-          <div class="text-xs text-muted">${escapeHtml(r.student_id)} • ${escapeHtml(r.parent_phone || r.zalo_name || 'Chưa có Zalo')}</div>
+          <div class="text-xs text-muted">${escapeHtml(r.parent_phone || r.zalo_name || 'Chưa có Zalo')}</div>
         </td>
         <td>
           <input type="number" step="0.25" min="0" max="10" class="form-input form-input-sm ds-score-inp" data-idx="${idx}" value="${escapeHtml(sc)}" placeholder="0 - 10" onchange="onScoreCellChange(${idx}, this.value)">

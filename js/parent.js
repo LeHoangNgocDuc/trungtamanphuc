@@ -273,8 +273,13 @@ function renderVerifiedParentCard(s) {
     ? unpaid.map(x => `<div class="tuition-item"><span><span class="badge badge-warn">Chưa đóng</span> ${escapeHtml(x.label || x.key || '')}</span><b>${Number(x.amount || 0).toLocaleString('vi-VN')}đ</b></div>`).join('')
     : '<div class="mini-note" style="color:#047857"><i class="bi bi-check-circle-fill"></i> Không có tháng chưa đóng.</div>';
 
+  const statusBadges = [
+    isStudentPaused(s) ? '<span class="badge badge-warn" style="margin-left:6px;">Nghỉ tạm thời</span>' : '',
+    isStudentFeeExempt(s) ? '<span class="badge badge-muted" style="margin-left:6px;">Miễn học phí</span>' : ''
+  ].filter(Boolean).join('');
+
   const html = `<div class="student-report-card">
-    <div class="student-report-head"><div><h3>${escapeHtml(s.name || 'Học sinh')}</h3><div class="student-report-meta">Ngày nhập học: ${escapeHtml(formatDateVN(s.enrollment_date || ''))} · Năm học ${escapeHtml(s.school_year || '')}</div></div><span class="student-class-badge">${escapeHtml(s.class_info || '')}</span></div>
+    <div class="student-report-head"><div><h3>${escapeHtml(s.name || 'Học sinh')}${statusBadges}</h3><div class="student-report-meta">Ngày nhập học: ${escapeHtml(formatDateVN(s.enrollment_date || ''))} · Năm học ${escapeHtml(s.school_year || '')}</div></div><span class="student-class-badge">${escapeHtml(s.class_info || '')}</span></div>
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-calendar-week"></i> Lịch học hiện tại</div>${scheduleHtml}</div>
     <div class="student-report-section"><div class="student-mini-stats"><div class="student-mini-stat blue"><span>Tổng số buổi</span><strong>${Number(att.total_sessions || 0)}</strong></div><div class="student-mini-stat warn"><span>Số buổi vắng</span><strong>${Number(att.total_absent || 0)}</strong></div><div class="student-mini-stat violet"><span>${avg !== null ? 'Điểm trung bình' : 'Điểm mới nhất'}</span><strong>${escapeHtml(scoreMetric)}</strong></div></div></div>
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-graph-up-arrow"></i> Bảng điểm &amp; Nhận xét</div><div class="table-responsive"><table style="min-width:460px;"><thead><tr><th>Ngày</th><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
