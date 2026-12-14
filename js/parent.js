@@ -307,7 +307,7 @@ async function renderFamilyLoginCard_(mode) {
       return;
     }
     clsEl.innerHTML = '<option value="">-- Chọn lớp của em --</option>' + classes.map(c =>
-      `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)}${c.count ? ` (${c.count} HS)` : ''}</option>`
+      `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label || ('Lớp ' + c.code))}</option>`
     ).join('');
     const firstNonEmpty = classes.find(c => Number(c.count || 0) > 0) || classes[0];
     if (firstNonEmpty) {
