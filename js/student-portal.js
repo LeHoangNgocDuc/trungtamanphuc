@@ -13,6 +13,7 @@ let STUDENT_SESSION_DATA = null;
 let STUDENT_ACTIVE_TAB = 'home';
 let STUDENT_DOCS_CACHE = null;
 let STUDENT_DOCS_STATE = { grade: '', category: '', term: '' };
+let STUDENT_CLASS_LIST_CACHE = [];
 
 function getSavedStudentSession_() {
   try {
@@ -98,24 +99,27 @@ async function renderStudentLoginScreen_() {
         <div class="portal-auth-icon student"><i class="bi bi-mortarboard-fill"></i></div>
         <div>
           <h2>Đăng nhập Cổng Học sinh</h2>
-          <p class="mini-note">Luyện tập Toán, làm bài kiểm tra trực tuyến &amp; khám phá Smart Hình Học</p>
+          <p class="mini-note">Chọn lớp → Chọn tên (có dấu hoặc không dấu) → Nhập <b>4 số cuối SĐT</b></p>
         </div>
       </div>
 
-      <form onsubmit="submitStudentAccountLogin(event)" class="portal-auth-form">
+      <form onsubmit="submitStudentLogin_(event)" class="portal-auth-form">
         <div class="row" style="margin:0;">
-          <label for="stu-login-class">1. Chọn lớp của em *</label>
-          <select id="stu-login-class" required>
+          <label for="stu-class-select">1. Chọn lớp của em *</label>
+          <select id="stu-class-select" onchange="onStudentClassChange_()" required>
             <option value="">Đang tải danh sách lớp...</option>
           </select>
         </div>
         <div class="row" style="margin:0;">
-          <label for="stu-login-code">2. Mã học sinh *</label>
-          <input id="stu-login-code" type="text" autocomplete="username" placeholder="Nhập mã học sinh do giáo viên cấp" required>
+          <label for="stu-name-input">2. Chọn / Nhập tên học sinh (tiếng Việt có dấu hoặc không dấu) *</label>
+          <input id="stu-name-input" type="text" autocomplete="off" placeholder="Đang tải danh sách lớp..." oninput="onStudentNameInput_()" onfocus="onStudentNameInput_(true)">
+          <input type="hidden" id="stu-id-selected">
+          <div id="stu-picked-hint" class="mini-note" style="margin-top:4px;color:#047857;font-weight:700;display:none;"></div>
+          <div id="stu-name-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:175px;overflow-y:auto;"></div>
         </div>
         <div class="row" style="margin:0;">
-          <label for="stu-login-password">3. Mật khẩu / PIN *</label>
-          <input id="stu-login-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu tài khoản học sinh" required>
+          <label for="stu-pin-input">3. Mật khẩu (4 số cuối SĐT phụ huynh) *</label>
+          <input id="stu-pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Nhập 4 số cuối số điện thoại phụ huynh" required>
         </div>
         <label class="inline-check" style="margin:2px 0;">
           <input type="checkbox" id="stu-login-remember" checked style="width:16px;height:16px;">
@@ -128,7 +132,7 @@ async function renderStudentLoginScreen_() {
       </form>
 
       <div class="portal-auth-help">
-        <div><b>Chưa có tài khoản? Liên hệ giáo viên để được cấp tài khoản.</b></div>
+        <div>Tài khoản được cấp tự động theo SĐT phụ huynh. Cần hỗ trợ? Liên hệ Thầy Hải: <b>0972.466.347</b></div>
         <div class="portal-auth-contact-btns">
           <a class="btn btn-xs btn-outline" href="tel:${escapeHtml(phone)}"><i class="bi bi-telephone-fill"></i> Gọi ${escapeHtml(phone)}</a>
           <a class="btn btn-xs btn-outline" href="https://zalo.me/${escapeHtml(phone)}" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill"></i> Nhắn Zalo Trung tâm</a>
@@ -140,7 +144,7 @@ async function renderStudentLoginScreen_() {
   try {
     const res = await callAPI('publicListClassesAndStudents', {}, 'GET');
     const classes = Array.isArray(res?.data?.classes) ? res.data.classes : [];
-    const clsEl = document.getElementById('stu-login-class');
+    const clsEl = document.getElementById('stu-class-select');
     if (!clsEl) return;
     if (!classes.length) {
       clsEl.innerHTML = '<option value="">Chưa có lớp nào trong hệ thống</option>';
@@ -149,33 +153,152 @@ async function renderStudentLoginScreen_() {
     clsEl.innerHTML = '<option value="">-- Chọn lớp đang học --</option>' + classes.map(c =>
       `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label || ('Lớp ' + c.code))}</option>`
     ).join('');
+    const firstNonEmpty = classes.find(c => Number(c.count || 0) > 0) || classes[0];
+    if (firstNonEmpty) {
+      clsEl.value = firstNonEmpty.code;
+      await onStudentClassChange_();
+    }
   } catch (err) {
-    const clsEl = document.getElementById('stu-login-class');
+    const clsEl = document.getElementById('stu-class-select');
     if (clsEl) clsEl.innerHTML = `<option value="">Lỗi tải danh sách lớp: ${escapeHtml(err.message || '')}</option>`;
   }
 }
 
-async function submitStudentAccountLogin(event) {
+async function onStudentClassChange_() {
+  const cls = document.getElementById('stu-class-select')?.value || '';
+  const nameEl = document.getElementById('stu-name-input');
+  const idEl = document.getElementById('stu-id-selected');
+  const hintEl = document.getElementById('stu-picked-hint');
+  const sugEl = document.getElementById('stu-name-suggestions');
+
+  STUDENT_CLASS_LIST_CACHE = [];
+  if (idEl) idEl.value = '';
+  if (nameEl) { nameEl.value = ''; nameEl.disabled = !cls; }
+  if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  if (sugEl) sugEl.innerHTML = '';
+
+  if (!cls) return;
+  if (nameEl) nameEl.placeholder = 'Đang tải danh sách lớp...';
+  try {
+    const res = await callAPI('publicListClassesAndStudents', { class_code: cls }, 'GET');
+    STUDENT_CLASS_LIST_CACHE = Array.isArray(res?.data?.students) ? res.data.students : [];
+    if (nameEl) {
+      nameEl.placeholder = STUDENT_CLASS_LIST_CACHE.length
+        ? 'Gõ tên (VD: Gia Han hoặc Gia Hân) hoặc bấm chọn tên bên dưới...'
+        : `Lớp ${cls} chưa có học sinh`;
+    }
+    onStudentNameInput_(true);
+  } catch (err) {
+    if (nameEl) nameEl.placeholder = `Lỗi tải lớp: ${err.message || ''}`;
+  }
+}
+
+function findMatchingStudentList_(rawQuery) {
+  const q = normalizeChatText(rawQuery);
+  if (!q) return STUDENT_CLASS_LIST_CACHE.slice();
+  const compactQ = q.replace(/\s+/g, '');
+  const qTokens = q.split(' ').filter(Boolean);
+  const scored = [];
+  for (const s of STUDENT_CLASS_LIST_CACHE) {
+    const full = normalizeChatText(s.name || '');
+    if (!full) continue;
+    let score = -1;
+    if (full === q) score = 1000;
+    else if (full.endsWith(' ' + q)) score = 900;
+    else if (full.startsWith(q)) score = 860;
+    else if (full.includes(q)) score = 820;
+    else if (compactQ.length >= 2 && full.replace(/\s+/g, '').includes(compactQ)) score = 780;
+    else {
+      const fullTokens = full.split(' ').filter(Boolean);
+      if (qTokens.length && qTokens.every(t => fullTokens.some(p => p === t || p.startsWith(t) || p.includes(t)))) score = 750;
+    }
+    if (score >= 0) scored.push({ student: s, score });
+  }
+  scored.sort((a, b) => (b.score - a.score) || compareVietnameseName(a.student, b.student));
+  return scored.map(x => x.student);
+}
+
+function pickStudentLoginCandidate_(studentId, name) {
+  const idEl = document.getElementById('stu-id-selected');
+  const nameEl = document.getElementById('stu-name-input');
+  const hintEl = document.getElementById('stu-picked-hint');
+  const sugEl = document.getElementById('stu-name-suggestions');
+  if (idEl) idEl.value = studentId || '';
+  if (nameEl) nameEl.value = name || '';
+  if (hintEl) { hintEl.textContent = `✓ Đã chọn: ${name}`; hintEl.style.display = 'block'; }
+  if (sugEl) sugEl.innerHTML = '';
+  document.getElementById('stu-pin-input')?.focus();
+}
+
+function onStudentNameInput_(showAllWhenEmpty = false) {
+  const val = document.getElementById('stu-name-input')?.value || '';
+  const idEl = document.getElementById('stu-id-selected');
+  const hintEl = document.getElementById('stu-picked-hint');
+  const sugEl = document.getElementById('stu-name-suggestions');
+  if (!showAllWhenEmpty || !idEl?.value) {
+    if (idEl) idEl.value = '';
+    if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  }
+  if (!sugEl) return;
+
+  const q = normalizeChatText(val);
+  if (!q && !showAllWhenEmpty) {
+    sugEl.innerHTML = '';
+    return;
+  }
+  const matches = findMatchingStudentList_(val);
+  if (!matches.length) {
+    sugEl.innerHTML = '<span class="text-xs text-muted">Không thấy tên khớp trong lớp này — thử gõ ngắn gọn hơn (có dấu/không dấu đều được).</span>';
+    return;
+  }
+  if (q) {
+    const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
+    if (matches.length === 1 || exactFull.length === 1) {
+      const target = exactFull.length === 1 ? exactFull[0] : matches[0];
+      if (idEl) idEl.value = target.student_id;
+      if (hintEl) { hintEl.textContent = `✓ Khớp: ${target.name}`; hintEl.style.display = 'block'; }
+    }
+  }
+  const listToRender = q ? matches.slice(0, 12) : matches;
+  sugEl.innerHTML = listToRender.map(m =>
+    `<button type="button" class="btn btn-xs btn-outline" onclick="pickStudentLoginCandidate_('${escapeJsSingle(m.student_id)}','${escapeJsSingle(m.name)}')">${escapeHtml(m.name)}</button>`
+  ).join('');
+}
+
+async function submitStudentLogin_(event) {
   if (event) event.preventDefault();
-  const classCode = document.getElementById('stu-login-class')?.value || '';
-  const loginCode = String(document.getElementById('stu-login-code')?.value || '').trim();
-  const password = String(document.getElementById('stu-login-password')?.value || '').trim();
+  let studentId = document.getElementById('stu-id-selected')?.value || '';
+  const typedName = String(document.getElementById('stu-name-input')?.value || '').trim();
+  const pin = String(document.getElementById('stu-pin-input')?.value || '').trim();
   const remember = Boolean(document.getElementById('stu-login-remember')?.checked);
   const errEl = document.getElementById('stu-login-error');
   const btn = document.getElementById('stu-login-btn');
 
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-  if (!classCode || !loginCode || !password) {
-    if (errEl) { errEl.textContent = 'Vui lòng chọn lớp, nhập Mã học sinh và Mật khẩu.'; errEl.style.display = 'block'; }
+  if (!studentId) {
+    const matches = findMatchingStudentList_(typedName);
+    const q = normalizeChatText(typedName);
+    const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
+    if (typedName && matches.length === 1) studentId = matches[0].student_id;
+    else if (exactFull.length === 1) studentId = exactFull[0].student_id;
+    else if (matches.length > 1) {
+      if (errEl) { errEl.textContent = 'Vui lòng bấm chọn đúng tên học sinh trong danh sách phía trên.'; errEl.style.display = 'block'; }
+      return;
+    } else {
+      if (errEl) { errEl.textContent = 'Không tìm thấy tên học sinh khớp trong lớp này.'; errEl.style.display = 'block'; }
+      return;
+    }
+  }
+  if (!pin || pin.length < 4) {
+    if (errEl) { errEl.textContent = 'Vui lòng nhập mật khẩu (4 số cuối SĐT phụ huynh).'; errEl.style.display = 'block'; }
     return;
   }
 
   if (btn) btn.disabled = true;
   try {
-    const res = await callAPI('publicStudentAccountLogin', {
-      class_code: classCode,
-      login_code: loginCode,
-      password
+    const res = await callAPI('publicVerifyStudentPortal', {
+      student_id: studentId,
+      parent_phone: pin
     }, 'POST');
     const d = res?.data || {};
     const token = d.portal_token || d.student_portal_token || '';
@@ -247,6 +370,7 @@ function selectStudentMenuTab(tabId, updateUrl = true) {
   const gradeLabel = treeData?.tree?.gradeLabel || `Toán ${s.grade || ''}`;
 
   if (STUDENT_ACTIVE_TAB === 'home') {
+    const portalUrl = safeUrl(d.sso_launch_url || d.portal_url || 'https://anphuckiemtra.vercel.app');
     ws.innerHTML = `
       <div class="stu-welcome-banner">
         <div>
@@ -254,19 +378,30 @@ function selectStudentMenuTab(tabId, updateUrl = true) {
           <div class="stu-welcome-meta">Lớp <b>${escapeHtml(s.exam_class_code || s.class_info || '')}</b> · Khối ${escapeHtml(s.grade || '')} · Năm học ${escapeHtml(schoolYearStr)}</div>
         </div>
         <div class="flex gap-2 flex-wrap">
-          ${s.must_change_pin ? `<button type="button" class="btn btn-sm btn-warning" onclick="selectStudentMenuTab('account')"><i class="bi bi-key-fill"></i> Đổi PIN bảo mật</button>` : ''}
+          <a class="btn btn-sm btn-primary" href="${portalUrl}" target="_blank" rel="noopener"><i class="bi bi-journal-arrow-up"></i> Mở Web Làm Bài ↗</a>
           <button type="button" class="btn btn-sm btn-outline" onclick="refreshStudentExamTreeData_()"><i class="bi bi-arrow-clockwise"></i> Làm mới dữ liệu</button>
         </div>
       </div>
       <div id="stu-tree-home"></div>`;
-    renderUnifiedExamTreeWorkspace_('stu-tree-home', treeData, {
-      mode: 'student',
-      portalToken: token,
-      showDashboard: true,
-      showRecommendations: true,
-      showAnalytics: false,
-      initialStatusFilter: 'all'
-    });
+    if (treeData && treeData.available !== undefined) {
+      renderUnifiedExamTreeWorkspace_('stu-tree-home', treeData, {
+        mode: 'student',
+        portalToken: token,
+        showDashboard: true,
+        showRecommendations: true,
+        showAnalytics: false,
+        initialStatusFilter: 'all'
+      });
+    } else {
+      document.getElementById('stu-tree-home').innerHTML = `
+        <div class="ap-sync-warn">
+          <i class="bi bi-info-circle-fill"></i>
+          <div>
+            <b>Backend Apps Script chưa nâng cấp lên bản V5.3 cây đề.</b>
+            <div class="mini-note">Em vẫn có thể bấm nút <b>Mở Web Làm Bài ↗</b> ở trên để vào thẳng phòng thi anphuckiemtra. Giáo viên cập nhật Code.gs + Module_ExamIntegration.gs + Module_StudentAccounts.gs xong, toàn bộ cây đề khối ${escapeHtml(s.grade || '')} sẽ tự động hiển thị tại đây.</div>
+          </div>
+        </div>`;
+    }
     return;
   }
 

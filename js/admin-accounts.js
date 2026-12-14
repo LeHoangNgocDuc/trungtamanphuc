@@ -66,7 +66,7 @@ async function loadAdminStudentAccounts() {
 }
 
 async function provisionOneStudentAccount(studentId) {
-  const customPin = prompt('Nhập mật khẩu/PIN khởi tạo (≥ 4 ký tự) hoặc ĐỂ TRỐNG để hệ thống tự sinh 6 số ngẫu nhiên:');
+  const customPin = prompt('ĐỂ TRỐNG để cấp tự động bằng 4 số cuối SĐT phụ huynh (hoặc nhập mật khẩu riêng ≥ 4 ký tự):');
   if (customPin === null) return;
   loading(true);
   try {
@@ -81,13 +81,33 @@ async function provisionOneStudentAccount(studentId) {
   }
 }
 
+async function batchProvisionAllCenterAccounts() {
+  if (!confirm('Tự động cấp tài khoản cho TẤT CẢ học sinh đang học chưa có tài khoản toàn trung tâm? Mật khẩu mặc định là 4 số cuối SĐT phụ huynh.')) return;
+  loading(true);
+  try {
+    const res = await callAPI('provisionAllStudentAccounts', {}, 'POST');
+    const d = res?.data || {};
+    const list = Array.isArray(d.accounts) ? d.accounts : [];
+    if (!list.length) {
+      showToast(`Toàn bộ học sinh đang học đều đã có tài khoản (bỏ qua ${d.skipped_count || 0} em).`);
+    } else {
+      showCreatedAccountsSummary_(list, `Đã cấp tự động ${list.length} tài khoản học sinh toàn trung tâm`);
+    }
+    await loadAdminStudentAccounts();
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
 async function batchProvisionClassAccounts() {
   const grade = document.getElementById('acc-filter-grade')?.value || '';
   const className = document.getElementById('acc-filter-class')?.value || '';
   if (!grade || !className) {
-    return showToast('Vui lòng chọn Khối và Lớp cụ thể trước khi cấp hàng loạt.', 'warning');
+    return batchProvisionAllCenterAccounts();
   }
-  const customPin = prompt(`Cấp tài khoản cho toàn bộ HS chưa có TK lớp ${grade}-${className}.\nNhập PIN chung (≥ 4 ký tự) hoặc ĐỂ TRỐNG để mỗi em có 1 mã PIN 6 số riêng an toàn:`);
+  const customPin = prompt(`Cấp tài khoản cho toàn bộ HS chưa có TK lớp ${grade}-${className}.\nĐỂ TRỐNG để dùng 4 số cuối SĐT phụ huynh (hoặc nhập mật khẩu chung ≥ 4 ký tự):`);
   if (customPin === null) return;
   loading(true);
   try {

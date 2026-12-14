@@ -146,11 +146,11 @@ async function renderParentLoginScreen_() {
           </select>
         </div>
         <div class="row" style="margin:0;">
-          <label for="par-student-name-input">2. Nhập Tên học sinh (có dấu hoặc không dấu) *</label>
-          <input id="par-student-name-input" type="text" autocomplete="off" placeholder="Đang tải danh sách lớp..." oninput="onParentStudentNameInput()">
+          <label for="par-student-name-input">2. Chọn / Nhập tên học sinh (tiếng Việt có dấu hoặc không dấu) *</label>
+          <input id="par-student-name-input" type="text" autocomplete="off" placeholder="Đang tải danh sách lớp..." oninput="onParentStudentNameInput()" onfocus="onParentStudentNameInput(true)">
           <input type="hidden" id="par-student-id-selected">
-          <div id="par-student-picked-hint" class="mini-note" style="margin-top:4px;color:#047857;font-weight:600;display:none;"></div>
-          <div id="par-student-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+          <div id="par-student-picked-hint" class="mini-note" style="margin-top:4px;color:#047857;font-weight:700;display:none;"></div>
+          <div id="par-student-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:175px;overflow-y:auto;"></div>
         </div>
         <div class="row" style="margin:0;">
           <label for="par-pin-input">3. Mã xác thực (4 số cuối SĐT phụ huynh) *</label>
@@ -220,9 +220,10 @@ async function onParentClassChange() {
     PARENT_CLASS_STUDENTS = Array.isArray(res?.data?.students) ? res.data.students : [];
     if (nameEl) {
       nameEl.placeholder = PARENT_CLASS_STUDENTS.length
-        ? 'Nhập họ tên hoặc tên (có dấu / không dấu)...'
+        ? 'Gõ tên (có dấu/không dấu) hoặc bấm chọn tên bên dưới...'
         : `Lớp ${cls} chưa có học sinh`;
     }
+    onParentStudentNameInput(true);
   } catch (err) {
     if (nameEl) nameEl.placeholder = `Lỗi tải lớp: ${err.message || ''}`;
   }
@@ -230,7 +231,7 @@ async function onParentClassChange() {
 
 function findMatchingParentStudents_(rawQuery) {
   const q = normalizeChatText(rawQuery);
-  if (!q) return [];
+  if (!q) return PARENT_CLASS_STUDENTS.slice();
   const compactQ = q.replace(/\s+/g, '');
   const qTokens = q.split(' ').filter(Boolean);
   const scored = [];
@@ -265,29 +266,34 @@ function pickParentCandidate_(studentId, name) {
   document.getElementById('par-pin-input')?.focus();
 }
 
-function onParentStudentNameInput() {
+function onParentStudentNameInput(showAllWhenEmpty = false) {
   const val = document.getElementById('par-student-name-input')?.value || '';
   const idEl = document.getElementById('par-student-id-selected');
   const hintEl = document.getElementById('par-student-picked-hint');
   const sugEl = document.getElementById('par-student-suggestions');
-  if (idEl) idEl.value = '';
-  if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  if (!showAllWhenEmpty || !idEl?.value) {
+    if (idEl) idEl.value = '';
+    if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  }
   if (!sugEl) return;
 
   const q = normalizeChatText(val);
-  if (!q) { sugEl.innerHTML = ''; return; }
+  if (!q && !showAllWhenEmpty) { sugEl.innerHTML = ''; return; }
   const matches = findMatchingParentStudents_(val);
   if (!matches.length) {
     sugEl.innerHTML = '<span class="text-xs text-muted">Không thấy tên khớp trong lớp này.</span>';
     return;
   }
-  const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
-  if (matches.length === 1 || exactFull.length === 1) {
-    const target = exactFull.length === 1 ? exactFull[0] : matches[0];
-    if (idEl) idEl.value = target.student_id;
-    if (hintEl) { hintEl.textContent = `✓ Khớp: ${target.name}`; hintEl.style.display = 'block'; }
+  if (q) {
+    const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
+    if (matches.length === 1 || exactFull.length === 1) {
+      const target = exactFull.length === 1 ? exactFull[0] : matches[0];
+      if (idEl) idEl.value = target.student_id;
+      if (hintEl) { hintEl.textContent = `✓ Khớp: ${target.name}`; hintEl.style.display = 'block'; }
+    }
   }
-  sugEl.innerHTML = matches.slice(0, 8).map(m =>
+  const listToRender = q ? matches.slice(0, 12) : matches;
+  sugEl.innerHTML = listToRender.map(m =>
     `<button type="button" class="btn btn-xs btn-outline" onclick="pickParentCandidate_('${escapeJsSingle(m.student_id)}','${escapeJsSingle(m.name)}')">${escapeHtml(m.name)}</button>`
   ).join('');
 }
