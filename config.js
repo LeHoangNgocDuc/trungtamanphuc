@@ -3,8 +3,8 @@
 // Không ảnh hưởng Google Sheets & website Production hiện tại.
 window.ANPHUC_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbxnBt7C3AJ-VCCFV2BM6lP9a0mJQyHx2CgqK6YQWrC8mtwdakSiaLh9f8DqzmHkmPxl/exec',
-  VERSION: 'V5.0',
-  EXPECTED_API_BUILD: 'ANPHUC_V50_CORE_DRIVE_20261208',
+  VERSION: 'V5.1',
+  EXPECTED_API_BUILD: 'ANPHUC_V51_UNIFIED_EXAM_20261214',
   SMART_GEOMETRY_URL: './smart-hinh-hoc/',
   SMART_GEOMETRY_CLASSIC_URL: './smart-hinh-hoc/classic.html',
   CENTER_INFO: {

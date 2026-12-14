@@ -4,10 +4,12 @@ const PUBLIC_GET_ACTIONS = new Set([
   'validateAdminSession', 'getPublicBootstrap', 'getPublicSchedule',
   'getPublicRegistrationInfo', 'getPublicSystemStatus', 'publicPing',
   'systemManifest', 'publicFindStudentByName', 'findParentStudentCandidates',
-  'getPublicDocuments'
+  'publicListClassesAndStudents', 'getPublicDocuments'
 ]);
 const PUBLIC_POST_ACTIONS = new Set([
-  'adminLogin', 'publicVerifyStudentPhone', 'verifyParentStudent', 'submitRegistration'
+  'adminLogin', 'publicVerifyStudentPhone', 'verifyParentStudent', 'submitRegistration',
+  'publicVerifyStudentPortal', 'publicGetStudentExamLaunch',
+  'publicRefreshStudentPortalSummary', 'publicRestoreFamilySession'
 ]);
 const PUBLIC_API_STATE = { status: 'unknown', version: '', apiBuild: '', diagnostic: '', message: '' };
 
@@ -122,23 +124,23 @@ async function checkPublicBackend_(showOk = false) {
     const v = String(r?.data?.version || r?.meta?.version || '');
     const build = String(r?.data?.api_build || r?.meta?.api_build || '');
     const supportsLogin = r?.data?.capabilities?.admin_login === true;
-    const isV50 = v === 'V5.0';
+    const isV5x = v === 'V5.0' || v === 'V5.1' || /^V5\./i.test(v);
     const isCompatV4 = v === 'V4.27';
     PUBLIC_API_STATE.version = v;
     PUBLIC_API_STATE.apiBuild = build;
-    if ((!isV50 && !isCompatV4) || !supportsLogin) {
-      PUBLIC_API_STATE.diagnostic = `Backend Apps Script (${build || v || 'không nhận diện'}) chưa tương thích V5.0. Hãy dán Code.gs + Module_*.gs trong AN_PHUC_V5/backend/ vào Apps Script và Deploy New Version.`;
+    if ((!isV5x && !isCompatV4) || !supportsLogin) {
+      PUBLIC_API_STATE.diagnostic = `Backend Apps Script (${build || v || 'không nhận diện'}) chưa tương thích V5.1. Hãy dán Code.gs + Module_*.gs trong AN_PHUC_V5/backend/ vào Apps Script và Deploy New Version.`;
       setPublicApiStatus_('warn', '⚠️ ' + escapeHtml(PUBLIC_API_STATE.diagnostic));
       return false;
     }
     if (isCompatV4) {
-      PUBLIC_API_STATE.diagnostic = 'Đang kết nối backend V4.27 (Thư viện Tài liệu Drive cần cập nhật Code.gs + Module_DocumentLibrary.gs V5.0).';
+      PUBLIC_API_STATE.diagnostic = 'Đang kết nối backend V4.27 (Thư viện Tài liệu Drive cần cập nhật Code.gs + Module_DocumentLibrary.gs V5.1).';
       if (showOk) setPublicApiStatus_('warn', '⚠️ ' + escapeHtml(PUBLIC_API_STATE.diagnostic));
       else { setPublicApiStatus_('ok', ''); PUBLIC_API_STATE.status = 'ok'; }
       return true;
     }
     PUBLIC_API_STATE.diagnostic = '';
-    if (showOk) setPublicApiStatus_('ok', `✅ Backend V5.0 sẵn sàng (${escapeHtml(build)}).`);
+    if (showOk) setPublicApiStatus_('ok', `✅ Backend ${escapeHtml(v)} sẵn sàng (${escapeHtml(build)}).`);
     else { setPublicApiStatus_('ok', ''); PUBLIC_API_STATE.status = 'ok'; }
     return true;
   } catch (e) {
