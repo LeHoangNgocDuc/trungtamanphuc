@@ -85,40 +85,17 @@ function initDocDropzone_() {
   });
 }
 
-async function switchAppMode(mode = 'landing') {
-  const landing = document.getElementById('role-landing');
-  const pub = document.getElementById('public-app');
-  const adm = document.getElementById('admin-app');
-  if (!landing || !pub || !adm) return;
-
-  if (mode === 'admin' && !isAdminAuthenticated()) {
-    const valid = await validateStoredAdminSession();
-    if (!valid) {
-      landing.style.display = 'flex';
-      pub.style.display = 'none';
-      adm.style.display = 'none';
-      openAdminAuthOrPortal();
-      return;
-    }
+// Legacy switchAppMode is provided cleanly by router.js (four-portal router)
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal').forEach(m => {
+      if (m.style.display === 'flex' || m.style.display === 'block') m.style.display = 'none';
+    });
+    if (typeof toggleTeacherSidebar === 'function') toggleTeacherSidebar(true);
+    if (typeof toggleParentMoreMenu_ === 'function') toggleParentMoreMenu_(true);
+    if (typeof toggleStudentMoreMenu_ === 'function') toggleStudentMoreMenu_(true);
   }
-
-  landing.style.display = mode === 'landing' ? 'flex' : 'none';
-  pub.style.display = mode === 'parent' ? 'block' : 'none';
-  adm.style.display = mode === 'admin' ? 'block' : 'none';
-
-  const targetHash = mode === 'parent' ? '#parent' : mode === 'admin' ? '#admin' : '#landing';
-  if (window.location.hash !== targetHash) {
-    try { history.replaceState(null, '', targetHash); } catch (_e) { window.location.hash = targetHash; }
-  }
-
-  if (mode === 'parent') {
-    if (typeof initPublicChat === 'function') initPublicChat();
-  } else if (mode === 'admin') {
-    if (typeof changeTab === 'function') {
-      await changeTab(window.currentAdminTab || 'hs');
-    }
-  }
-}
+});
 
 window.addEventListener('DOMContentLoaded', async () => {
   if (typeof renderMissingConfigBanner_ === 'function') renderMissingConfigBanner_();

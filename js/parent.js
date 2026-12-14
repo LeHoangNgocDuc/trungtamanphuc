@@ -457,7 +457,7 @@ function selectParentMenuTab(tabId) {
       <div class="par-overview-banner">
         <div>
           <h3>${escapeHtml(s.name || 'Học sinh')} ${s.fee_exempt ? '<span class="badge badge-muted">Miễn học phí</span>' : ''} ${isStudentPaused(s) ? '<span class="badge badge-warn">Nghỉ tạm thời</span>' : ''}</h3>
-          <div class="mini-note">Lớp <b>${escapeHtml(s.class_info || '')}</b> · Khối ${escapeHtml(s.grade || '')} · Năm học ${escapeHtml(s.school_year || '')}</div>
+          <div class="mini-note">Lớp <b>${escapeHtml(s.class_info || '')}</b> · Khối ${escapeHtml(s.grade || '')} · Năm học ${escapeHtml(s.school_year || '')} · Điểm TB lớp (Score Studio): <b>${s.score_summary?.average !== null && s.score_summary?.average !== undefined ? escapeHtml(String(s.score_summary.average)) : '--'}</b></div>
         </div>
         <div class="flex gap-2 flex-wrap">
           <button type="button" class="btn btn-sm btn-outline" onclick="refreshParentPortalData_()"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
@@ -465,16 +465,16 @@ function selectParentMenuTab(tabId) {
         </div>
       </div>
 
-      <div class="ap-kpi-grid-3">
-        <div class="student-mini-stat blue"><span>Chuyên cần</span><strong>${Number(att.total_absent || 0)} buổi vắng / ${Number(att.total_sessions || 0)} buổi</strong></div>
-        <div class="student-mini-stat ${tUnpaid.length > 0 && !s.fee_exempt ? 'warn' : 'violet'}"><span>Tình trạng học phí</span><strong>${escapeHtml(tuitionStatusText)}</strong></div>
-        <div class="student-mini-stat violet"><span>Điểm TB lớp (Score Studio)</span><strong>${s.score_summary?.average !== null && s.score_summary?.average !== undefined ? escapeHtml(String(s.score_summary.average)) : '--'}</strong></div>
-      </div>
-
-      <div class="student-report-section" style="margin-top:14px;">
-        <div class="student-section-title"><i class="bi bi-journal-check"></i> THEO DÕI BÀI KIỂM TRA CỦA CON (anphuckiemtra)</div>
+      <div class="student-report-section" style="margin-top:12px;">
+        <div class="student-section-title"><i class="bi bi-journal-check"></i> KẾT QUẢ HỌC TẬP &amp; BÀI CẦN LÀM (anphuckiemtra)</div>
         ${buildExamDashboardCardsHtml_(tree)}
         ${buildRecommendedExamsHtml_(tree, 'parent', token)}
+      </div>
+
+      <div class="ap-kpi-grid-3" style="margin-top:14px;">
+        <div class="student-mini-stat blue" style="cursor:pointer;" onclick="selectParentMenuTab('attendance')"><span>Chuyên cần</span><strong>${Number(att.total_absent || 0)} vắng / ${Number(att.total_sessions || 0)} buổi</strong></div>
+        <div class="student-mini-stat ${tUnpaid.length > 0 && !s.fee_exempt ? 'warn' : 'violet'}" style="cursor:pointer;" onclick="selectParentMenuTab('tuition')"><span>Tình trạng học phí</span><strong>${escapeHtml(tuitionStatusText)}</strong></div>
+        <div class="student-mini-stat violet" style="cursor:pointer;" onclick="selectParentMenuTab('documents')"><span>Thư viện tài liệu</span><strong>Xem tài liệu khối ${escapeHtml(s.grade || '')} →</strong></div>
       </div>`;
     EXAM_TREE_UI_STATE.parent.treeData = tree;
     EXAM_TREE_UI_STATE.parent.portalToken = token;

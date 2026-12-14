@@ -4,13 +4,17 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0f4a5a">
  <meta name="description" content="Web vẽ hình của Trung tâm An Phúc — Hướng dẫn vẽ hình Toán 6–9 từng thao tác bằng thước, compa, ê-ke và thước đo góc, tối ưu toàn màn hình và giọng đọc tiếng Việt.">
  <title>Web vẽ hình của Trung tâm An Phúc · Smart Hình Học THCS</title>
- <link rel="icon" href="./Logo/logo.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="./Logo/logo.jpg"><link rel="stylesheet" href="./src/guide/style.css">
+ <link rel="icon" href="/logo-web.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="/logo-web.jpg"><link rel="stylesheet" href="/smart-hinh-hoc/src/guide/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/smart-hinh-hoc/anphuc-v55-brand.css?v=5.5.0">
 </head>
 <body>
 <div class="app" id="app">
  <header class="topbar">
-  <div class="brand"><button id="menuToggle" class="iconbtn show-mobile" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Mở danh sách bài">☰</button><button id="sidebarToggle" class="iconbtn hide-mobile" type="button" aria-expanded="true" aria-controls="sidebar" title="Thu gọn hoặc mở thư viện bài dựng" aria-label="Thu gọn hoặc mở thư viện bài dựng">☰</button><img class="brand-logo" src="./Logo/logo.jpg" alt="Logo Trung tâm An Phúc" width="40" height="40"><div><h1>Web vẽ hình · <span class="brand-center">Trung tâm An Phúc</span></h1><p>Web vẽ hình của Trung tâm An Phúc · Toán 6–9 (KNTT)</p></div></div>
-  <div class="head-actions"><span class="release">AN PHÚC EDUCATION</span><a class="old-link" href="./classic.html" title="Sử dụng lại đầy đủ tính năng Smart Hình Học V2.1">Bảng tự do <span aria-hidden="true">↗</span></a></div>
+  <div class="brand"><button id="menuToggle" class="iconbtn show-mobile" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Mở danh sách bài">☰</button><button id="sidebarToggle" class="iconbtn hide-mobile" type="button" aria-expanded="true" aria-controls="sidebar" title="Thu gọn hoặc mở thư viện bài dựng" aria-label="Thu gọn hoặc mở thư viện bài dựng">☰</button><img class="brand-logo" src="/logo-web.jpg" alt="Logo Trung tâm An Phúc" width="40" height="40"><div><h1>Web vẽ hình · <span class="brand-center">Trung tâm An Phúc</span></h1><p>Web vẽ hình của Trung tâm An Phúc · Toán 6–9 (KNTT)</p></div></div>
+  <div class="head-actions"><a class="ap-home-btn" href="/" title="Quay về Trang chủ Trung tâm Toán An Phúc">← Trang chủ</a><span class="release">AN PHÚC EDUCATION</span><a class="old-link" href="/smart-hinh-hoc/classic.html" title="Sử dụng lại đầy đủ tính năng Smart Hình Học V2.1">Bảng tự do <span aria-hidden="true">↗</span></a></div>
  </header>
  <nav class="gradebar" id="gradeTabs" aria-label="Chọn lớp"><button type="button" data-grade="6" class="selected" aria-pressed="true">Lớp 6</button><button type="button" data-grade="7" aria-pressed="false">Lớp 7</button><button type="button" data-grade="8" aria-pressed="false">Lớp 8</button><button type="button" data-grade="9" aria-pressed="false">Lớp 9</button><span class="grade-info" id="gradeInfo">Chọn một chương để xem các bài</span></nav>
  <main class="main-layout">
@@ -48,7 +52,7 @@
        <button type="button" id="zoomIn" class="zoom-btn" aria-label="Phóng to hình vẽ" title="Phóng to hình vẽ">+</button>
        <button type="button" id="zoomReset" class="zoom-btn zoom-reset" aria-label="Khôi phục khung nhìn" title="Khôi phục khung nhìn 100%">1:1</button>
       </div>
-      <div class="board-watermark" aria-hidden="true"><img src="./Logo/logo.jpg" alt="" class="watermark-logo" width="16" height="16"><span>Web vẽ hình của Trung tâm An Phúc</span></div>
+      <div class="board-watermark" aria-hidden="true"><img src="/logo-web.jpg" alt="" class="watermark-logo" width="16" height="16"><span>Web vẽ hình của Trung tâm An Phúc</span></div>
      </div>
      <div class="board-bottom"><span class="note-ratio">Web vẽ hình của Trung tâm An Phúc · 50 đv = 1 cm</span><span id="toolName">Thước thẳng</span></div>
     </section>
@@ -95,10 +99,6 @@
  </main>
  <div class="toast" id="toast" hidden role="status"></div>
 </div>
-<script type="module" src="./src/guide/app.js"></script>
+<script type="module" src="/smart-hinh-hoc/src/guide/app.js"></script>
 <noscript>Vui lòng bật JavaScript để xem mô phỏng từng bước.</noscript>
-
-<a id="anphuc-v5-back-btn" href="../" style="position:fixed;right:14px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#0b3161;color:#fff;font-family:system-ui,-apple-system,sans-serif;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 22px rgba(11,49,97,0.28);border:1px solid rgba(255,255,255,0.25);">
-  ← Quay lại An Phúc V5.3
-</a>
 </body></html>

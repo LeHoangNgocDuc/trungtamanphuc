@@ -106,8 +106,25 @@ async function validateStoredAdminSession() {
   return false;
 }
 
+function toggleTeacherSidebar(forceClose = false) {
+  const layout = document.getElementById('teacher-layout');
+  const btn = document.getElementById('teacher-sidebar-toggle');
+  if (!layout) return;
+  const isMobile = window.innerWidth <= 1024;
+  if (isMobile) {
+    const open = forceClose ? false : !layout.classList.contains('drawer-open');
+    layout.classList.toggle('drawer-open', open);
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  } else {
+    if (forceClose) return;
+    const collapsed = layout.classList.toggle('sidebar-collapsed');
+    if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+}
+
 async function changeTab(tabId, btnEl) {
   window.currentAdminTab = tabId;
+  if (window.innerWidth <= 1024) toggleTeacherSidebar(true);
   document.querySelectorAll('.tabs .tab, .admin-nav-btn, .admin-mobile-nav .mnav-btn').forEach(b => {
     const isMatch = b.dataset.tab === tabId;
     b.classList.toggle('active', isMatch);
@@ -147,11 +164,6 @@ async function changeTab(tabId, btnEl) {
     await Promise.all([loadMaterialStatus(), loadHomeworkList(), loadAdminSchedules()]);
   } else if (tabId === 'tk') {
     if (typeof loadReportBundle === 'function') await loadReportBundle();
-  } else if (tabId === 'geom') {
-    const frame = document.getElementById('admin-geom-iframe');
-    if (frame && (!frame.src || frame.src === 'about:blank')) {
-      frame.src = window.ANPHUC_CONFIG?.SMART_GEOMETRY_URL || '/smart-hinh-hoc/';
-    }
   } else if (tabId === 'zalo') {
     await Promise.all([loadSettings(), loadZaloQueueStatus(), loadZaloDiagnostics()]);
   } else if (tabId === 'acc') {
@@ -170,8 +182,14 @@ async function loadTeacherOverviewMetrics() {
   const year = now.getFullYear();
   const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   try {
-    const res = await callAPI('getTeacherOverviewMetrics', { month, year }, 'GET');
-    const d = res?.data || {};
+    const [res, qRes] = await Promise.allSettled([
+      callAPI('getTeacherOverviewMetrics', { month, year }, 'GET'),
+      callAPI('getZaloQueueStatus', {}, 'GET')
+    ]);
+    const d = res.status === 'fulfilled' ? (res.value?.data || {}) : {};
+    const q = qRes.status === 'fulfilled' ? (qRes.value?.data || {}) : {};
+    setText('ov-period-badge', `Tháng ${month}/${year}`);
+    setText('ov-zalo-pending', String(q.waiting ?? 0));
     setText('ov-active-students', String(d.active_students ?? 'Chưa tải'));
     setText('ov-active-classes', String(d.active_classes ?? 'Chưa tải'));
     setText('ov-paid-month', `${d.paid_month_count ?? 0}`);
@@ -554,7 +572,8 @@ async function loadTuitionStatus() {
   const tbody = document.getElementById('hp-table-body');
   if (!tbody) return;
 
-  tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Đang tải bảng học phí...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Đang tải bảng học phí...</td></tr>';
+  clearTuitionSelection();
   try {
     const showAll = (!className && term.length < 2) ? '1' : '0';
     const res = await callAPI('getPaymentStatus', { month, year, grade, className, term, show_all: showAll }, 'GET');
@@ -595,7 +614,7 @@ async function loadTuitionStatus() {
     }
 
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Không có học sinh phù hợp bộ lọc.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Không có học sinh phù hợp bộ lọc.</td></tr>';
       return;
     }
 
@@ -604,6 +623,7 @@ async function loadTuitionStatus() {
       const exempt = isStudentFeeExempt(r);
       const paused = isStudentPaused(r);
       const amount = (exempt || paused) ? 0 : Number(r.amount || r.custom_fee || 0);
+      const canSelectUnpaid = !paid && !exempt && !paused;
       const methodBadge = paid
         ? `<span class="badge badge-success">${escapeHtml(r.method === 'TM' ? 'Tiền mặt' : r.method === 'CK' ? 'Chuyển khoản' : r.method || 'Đã thu')}</span>`
         : paused
@@ -622,12 +642,13 @@ async function loadTuitionStatus() {
           `);
       return `
         <tr>
+          <td>${canSelectUnpaid ? `<input type="checkbox" class="hp-row-cb" value="${escapeHtml(r.student_id)}" data-amount="${amount}" aria-label="Chọn ${escapeHtml(r.name)}" onchange="updateTuitionSelectionBar()">` : ''}</td>
           <td><strong>${idx + 1}</strong></td>
           <td>
             <div class="fw-700">${escapeHtml(r.name)}</div>
             <div class="text-xs text-muted">${escapeHtml(r.class_info)} • ${escapeHtml(r.parent_phone || r.zalo_name || 'Chưa có liên hệ')}</div>
           </td>
-          <td>${(exempt || paused) && !paid ? '<span class="text-xs text-muted">0 đ</span>' : formatMoneyVN(amount)}</td>
+          <td class="text-right num-col">${(exempt || paused) && !paid ? '<span class="text-xs text-muted">0 đ</span>' : `<strong>${formatMoneyVN(amount)}</strong>`}</td>
           <td>${methodBadge}</td>
           <td class="text-xs text-muted">${escapeHtml(r.paid_at || '—')}</td>
           <td class="text-right">
@@ -639,7 +660,57 @@ async function loadTuitionStatus() {
         </tr>`;
     }).join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function toggleAllTuitionRows(checked) {
+  document.querySelectorAll('#hp-table-body .hp-row-cb').forEach(cb => { cb.checked = !!checked; });
+  updateTuitionSelectionBar();
+}
+
+function clearTuitionSelection() {
+  const all = document.getElementById('hp-select-all');
+  if (all) all.checked = false;
+  document.querySelectorAll('#hp-table-body .hp-row-cb').forEach(cb => { cb.checked = false; });
+  updateTuitionSelectionBar();
+}
+
+function updateTuitionSelectionBar() {
+  const checked = Array.from(document.querySelectorAll('#hp-table-body .hp-row-cb:checked'));
+  const bar = document.getElementById('hp-bulk-bar');
+  const cnt = document.getElementById('hp-selected-count');
+  if (cnt) cnt.textContent = String(checked.length);
+  if (bar) bar.style.display = checked.length > 0 ? 'flex' : 'none';
+}
+
+async function sendSelectedTuitionReminders() {
+  const checked = Array.from(document.querySelectorAll('#hp-table-body .hp-row-cb:checked'));
+  if (!checked.length) return;
+  const month = document.getElementById('hp-month')?.value;
+  const year = document.getElementById('hp-year')?.value;
+  if (!confirm(`Đưa ${checked.length} học sinh đã chọn vào hàng đợi nhắc học phí T${month}/${year} qua Zalo?`)) return;
+  loading(true);
+  let queued = 0, skipped = 0;
+  try {
+    for (const cb of checked) {
+      try {
+        await callAPI('sendTuitionMessage', {
+          student_id: cb.value,
+          message_type: 'PAYMENT_REMINDER',
+          month,
+          year,
+          amount: Number(cb.dataset.amount || 0),
+          method: ''
+        }, 'POST');
+        queued++;
+      } catch (_e) { skipped++; }
+    }
+    clearTuitionSelection();
+    showToast(`Đã xếp ${queued} tin nhắc Zalo${skipped ? ` (bỏ qua ${skipped} HS không hợp lệ/đã xếp)` : ''}.`);
+    loadDashboardStats();
+  } finally {
+    loading(false);
   }
 }
 
@@ -711,7 +782,7 @@ async function loadTuitionHistory() {
           <div class="fw-700">${escapeHtml(it.name || 'Học sinh')}</div>
           <div class="text-xs text-muted">${escapeHtml(it.class_info || '—')}</div>
         </td>
-        <td><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+        <td class="text-right num-col"><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
         <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
         <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
         <td class="text-xs text-muted">${escapeHtml(it.source || 'Tuition')}</td>
@@ -773,7 +844,7 @@ async function openStudentTuitionHistory(studentId, studentName) {
       : items.map(it => `
         <tr>
           <td><span class="badge badge-info">Tháng ${escapeHtml(it.period_label || '')}</span></td>
-          <td><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+          <td class="text-right num-col"><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
           <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
           <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
           <td class="text-xs text-muted">${escapeHtml(it.tuition_id || '')} ${it.source ? `(${escapeHtml(it.source)})` : ''}</td>
@@ -1324,6 +1395,8 @@ async function loadZaloQueueStatus() {
     const q = res?.data || {};
     const badge = document.getElementById('queue-count-badge');
     if (badge) badge.textContent = String(q.waiting ?? 0);
+    const ovZalo = document.getElementById('ov-zalo-pending');
+    if (ovZalo) ovZalo.textContent = String(q.waiting ?? 0);
     if (!el) return;
     el.innerHTML = `
       <div class="flex flex-wrap gap-3 text-sm">

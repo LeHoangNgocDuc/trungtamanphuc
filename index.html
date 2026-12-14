@@ -3,80 +3,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0B3161">
+  <meta name="theme-color" content="#0B3974">
   <title>TRUNG TÂM TOÁN AN PHÚC — Nền tảng Quản lý &amp; Học tập Trực tuyến</title>
   <link rel="icon" type="image/jpeg" href="/logo-web.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/styles/tokens.css?v=5.3.2">
-  <link rel="stylesheet" href="/styles/app.css?v=5.3.2">
+  <link rel="stylesheet" href="/styles/tokens.css?v=5.5.0">
+  <link rel="stylesheet" href="/styles/app.css?v=5.5.0">
 </head>
 <body>
   <div id="v5-config-banner" class="config-banner" style="display:none;"></div>
 
-  <!-- ==================== 1. TRANG CHỦ BA CỔNG ĐỘC LẬP ==================== -->
+  <!-- ==================== 1. TRANG CHỦ BỐN CỔNG ĐỘC LẬP ==================== -->
   <section id="role-landing" class="role-landing" aria-label="Chọn cổng truy cập Trung tâm Toán An Phúc">
     <div class="role-landing-wrap">
       <!-- Khu vực A: Nhận diện thương hiệu -->
       <header class="role-brand">
-        <img src="/logo-web.jpg" alt="Logo An Phúc Education" class="role-logo" width="92" height="92" fetchpriority="high" loading="eager">
+        <img src="/logo-web.jpg" alt="Logo Trung tâm Toán An Phúc" class="role-logo" width="84" height="84" fetchpriority="high" loading="eager">
         <h1>TRUNG TÂM TOÁN AN PHÚC</h1>
         <p class="role-tagline">Vững kiến thức. Chắc tương lai.</p>
         <p class="role-description">Nền tảng quản lý và học tập trực tuyến</p>
       </header>
 
-      <!-- Khu vực B: Ba thẻ truy cập (Giáo viên - Phụ huynh - Học sinh) -->
+      <!-- Khu vực B: Đúng bốn cổng truy cập (Giáo viên - Phụ huynh - Học sinh - Smart Hình Học V3) -->
       <div class="role-card-grid">
         <article class="role-card teacher">
           <div class="role-card-top">
-            <div class="role-icon"><i class="bi bi-shield-lock-fill"></i></div>
+            <div class="role-icon" aria-hidden="true"><i class="bi bi-shield-lock-fill"></i></div>
             <span class="role-audience">CỔNG GIÁO VIÊN</span>
           </div>
           <h2>Cổng Giáo viên</h2>
-          <p>Quản lý học sinh, điểm danh, điểm số, học phí và hoạt động trung tâm.</p>
+          <p>Quản lý học sinh, điểm danh, điểm số, học phí, tài liệu và thông báo Zalo.</p>
+          <div class="role-keywords">
+            <span>Điểm danh &amp; HP</span>
+            <span>Score Studio</span>
+            <span>Zalo &amp; Báo cáo</span>
+          </div>
           <button type="button" class="role-entry-btn" onclick="navigateToPortal('/giao-vien')">
-            <span>ĐĂNG NHẬP GIÁO VIÊN</span>
-            <i class="bi bi-arrow-right-circle-fill"></i>
+            <span>Đăng nhập Giáo viên</span>
+            <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
           </button>
         </article>
 
         <article class="role-card parent">
           <div class="role-card-top">
-            <div class="role-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="role-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></div>
             <span class="role-audience">CỔNG PHỤ HUYNH</span>
           </div>
           <h2>Cổng Phụ huynh</h2>
-          <p>Theo dõi kết quả học tập, bài kiểm tra và thông tin của con.</p>
+          <p>Theo dõi kết quả học tập, tiến độ làm đề, chuyên cần và học phí của con.</p>
+          <div class="role-keywords">
+            <span>Kết quả &amp; Hạng</span>
+            <span>Chuyên cần</span>
+            <span>Học phí &amp; TKB</span>
+          </div>
           <button type="button" class="role-entry-btn" onclick="navigateToPortal('/phu-huynh')">
-            <span>TRUY CẬP PHỤ HUYNH</span>
-            <i class="bi bi-arrow-right-circle-fill"></i>
+            <span>Vào Cổng Phụ huynh</span>
+            <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
           </button>
         </article>
 
         <article class="role-card student">
           <div class="role-card-top">
-            <div class="role-icon"><i class="bi bi-mortarboard-fill"></i></div>
+            <div class="role-icon" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></div>
             <span class="role-audience">CỔNG HỌC SINH</span>
           </div>
           <h2>Cổng Học sinh</h2>
-          <p>Luyện tập Toán, làm bài kiểm tra và khám phá Smart Hình Học.</p>
+          <p>Luyện tập Toán theo cây đề chính thức, theo dõi điểm số và kho tài liệu.</p>
+          <div class="role-keywords">
+            <span>Toán 6–12</span>
+            <span>TS10 &amp; TNTHPT</span>
+            <span>Xếp hạng Lớp/Khối</span>
+          </div>
           <button type="button" class="role-entry-btn" onclick="navigateToPortal('/hoc-sinh')">
-            <span>ĐĂNG NHẬP HỌC SINH</span>
-            <i class="bi bi-arrow-right-circle-fill"></i>
+            <span>Đăng nhập Học sinh</span>
+            <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
           </button>
+        </article>
+
+        <article class="role-card geometry">
+          <div class="role-card-top">
+            <div class="role-icon" aria-hidden="true"><i class="bi bi-compass-fill"></i></div>
+            <span class="role-audience">CỔNG DỰNG HÌNH</span>
+          </div>
+          <h2>Smart Hình Học V3</h2>
+          <p>Mô phỏng dựng hình Toán 6–9 từng bước trực quan với thước, ê-ke, compa.</p>
+          <div class="role-keywords">
+            <span>144 bài Lớp 6–9</span>
+            <span>Thước · Ê-ke · Compa</span>
+            <span>Xuất SVG/PNG</span>
+          </div>
+          <a class="role-entry-btn" href="/smart-hinh-hoc/">
+            <span>Khám phá Smart Hình Học</span>
+            <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
+          </a>
         </article>
       </div>
 
       <!-- Khu vực C: Chân trang -->
       <footer class="role-footer">
         <div class="role-contact-footer">
-          <span><i class="bi bi-mortarboard"></i> Trung tâm Toán An Phúc</span>
-          <a href="tel:0972466347"><i class="bi bi-telephone-fill"></i> Liên hệ: 0972.466.347</a>
-          <a href="https://zalo.me/0972466347" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill"></i> Zalo Trung tâm</a>
+          <span><i class="bi bi-mortarboard" aria-hidden="true"></i> Trung tâm Toán An Phúc</span>
+          <span><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> 30/11D Phước Tường, Phước Long, Nam Nha Trang</span>
+          <a href="tel:0972466347"><i class="bi bi-telephone-fill" aria-hidden="true"></i> Hỗ trợ: 0972.466.347</a>
+          <a href="https://zalo.me/0972466347" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> Zalo Trung tâm</a>
         </div>
-        <div>Xác thực tách biệt theo vai trò &amp; bảo mật phiên • Phiên bản V5.3</div>
+        <div>© 2026 Trung tâm Toán An Phúc • Bảo mật tách biệt theo vai trò • Phiên bản V5.5</div>
       </footer>
     </div>
   </section>
@@ -122,8 +156,8 @@
 
       <nav class="portal-mobile-nav parent-mobile" aria-label="Điều hướng Phụ huynh">
         <button type="button" class="active" data-par-tab="overview" onclick="selectParentMenuTab('overview')"><i class="bi bi-grid-fill"></i><span>Tổng quan</span></button>
-        <button type="button" data-par-tab="online" onclick="selectParentMenuTab('online')"><i class="bi bi-diagram-3"></i><span>Cây đề</span></button>
         <button type="button" data-par-tab="results" onclick="selectParentMenuTab('results')"><i class="bi bi-graph-up"></i><span>Kết quả</span></button>
+        <button type="button" data-par-tab="online" onclick="selectParentMenuTab('online')"><i class="bi bi-diagram-3"></i><span>Bài kiểm tra</span></button>
         <button type="button" data-par-tab="tuition" onclick="selectParentMenuTab('tuition')"><i class="bi bi-wallet2"></i><span>Học phí</span></button>
         <button type="button" onclick="toggleParentMoreMenu_()"><i class="bi bi-grid-3x3-gap"></i><span>Thêm</span></button>
       </nav>
@@ -165,11 +199,10 @@
         <div class="portal-sidebar-brand">GÓC HỌC TẬP</div>
         <nav class="portal-nav-list">
           <button type="button" class="portal-nav-btn active" data-stu-tab="home" onclick="selectStudentMenuTab('home')"><i class="bi bi-house-heart-fill"></i><span>Trang học tập</span></button>
-          <button type="button" class="portal-nav-btn" data-stu-tab="bank" onclick="selectStudentMenuTab('bank')"><i class="bi bi-diagram-3-fill"></i><span>Ngân hàng đề Toán</span></button>
+          <button type="button" class="portal-nav-btn" data-stu-tab="bank" onclick="selectStudentMenuTab('bank')"><i class="bi bi-diagram-3-fill"></i><span>Ngân hàng đề</span></button>
           <button type="button" class="portal-nav-btn" data-stu-tab="todo" onclick="selectStudentMenuTab('todo')"><i class="bi bi-list-check"></i><span>Bài cần làm</span></button>
-          <button type="button" class="portal-nav-btn" data-stu-tab="done" onclick="selectStudentMenuTab('done')"><i class="bi bi-check2-circle"></i><span>Bài đã hoàn thành</span></button>
+          <button type="button" class="portal-nav-btn" data-stu-tab="done" onclick="selectStudentMenuTab('done')"><i class="bi bi-check2-circle"></i><span>Bài đã làm</span></button>
           <button type="button" class="portal-nav-btn" data-stu-tab="results" onclick="selectStudentMenuTab('results')"><i class="bi bi-graph-up-arrow"></i><span>Kết quả học tập</span></button>
-          <button type="button" class="portal-nav-btn" data-stu-tab="geometry" onclick="selectStudentMenuTab('geometry')"><i class="bi bi-compass-fill"></i><span>Smart Hình Học V3</span></button>
           <button type="button" class="portal-nav-btn" data-stu-tab="documents" onclick="selectStudentMenuTab('documents')"><i class="bi bi-folder2-open"></i><span>Thư viện tài liệu</span></button>
           <button type="button" class="portal-nav-btn" data-stu-tab="account" onclick="selectStudentMenuTab('account')"><i class="bi bi-person-badge-fill"></i><span>Tài khoản của em</span></button>
         </nav>
@@ -183,15 +216,14 @@
         <button type="button" class="active" data-stu-tab="home" onclick="selectStudentMenuTab('home')"><i class="bi bi-house-heart-fill"></i><span>Học tập</span></button>
         <button type="button" data-stu-tab="bank" onclick="selectStudentMenuTab('bank')"><i class="bi bi-diagram-3-fill"></i><span>Ngân hàng đề</span></button>
         <button type="button" data-stu-tab="todo" onclick="selectStudentMenuTab('todo')"><i class="bi bi-list-check"></i><span>Cần làm</span></button>
-        <button type="button" data-stu-tab="geometry" onclick="selectStudentMenuTab('geometry')"><i class="bi bi-compass-fill"></i><span>Hình học</span></button>
+        <button type="button" data-stu-tab="results" onclick="selectStudentMenuTab('results')"><i class="bi bi-graph-up-arrow"></i><span>Kết quả</span></button>
         <button type="button" onclick="toggleStudentMoreMenu_()"><i class="bi bi-grid-3x3-gap"></i><span>Thêm</span></button>
       </nav>
       <div id="stu-mobile-more-sheet" class="mobile-more-sheet" style="display:none;" onclick="if(event.target===this)toggleStudentMoreMenu_(true)">
         <div class="mobile-more-box">
           <div class="mobile-more-head"><strong>Danh mục Học sinh khác</strong><button type="button" class="btn btn-xs btn-outline" onclick="toggleStudentMoreMenu_(true)">Đóng</button></div>
           <div class="mobile-more-grid">
-            <button type="button" data-stu-tab="done" onclick="selectStudentMenuTab('done')"><i class="bi bi-check2-circle"></i><span>Đã hoàn thành</span></button>
-            <button type="button" data-stu-tab="results" onclick="selectStudentMenuTab('results')"><i class="bi bi-graph-up-arrow"></i><span>Kết quả</span></button>
+            <button type="button" data-stu-tab="done" onclick="selectStudentMenuTab('done')"><i class="bi bi-check2-circle"></i><span>Bài đã làm</span></button>
             <button type="button" data-stu-tab="documents" onclick="selectStudentMenuTab('documents')"><i class="bi bi-folder2-open"></i><span>Tài liệu</span></button>
             <button type="button" data-stu-tab="account" onclick="selectStudentMenuTab('account')"><i class="bi bi-person-badge-fill"></i><span>Tài khoản</span></button>
           </div>
@@ -204,10 +236,11 @@
   <main id="admin-app" class="admin-container portal-shell teacher-theme" style="display:none;">
     <header class="app-header">
       <div class="header-left">
-        <div class="logo-box"><img src="/logo-web.jpg" alt="Logo An Phúc"></div>
+        <button type="button" id="teacher-sidebar-toggle" class="btn-header-light btn-header-icon" onclick="toggleTeacherSidebar()" aria-label="Thu gọn hoặc mở danh mục Giáo viên" aria-expanded="true"><i class="bi bi-layout-sidebar-inset"></i></button>
+        <div class="logo-box"><img src="/logo-web.jpg" alt="Logo Trung tâm Toán An Phúc"></div>
         <div>
           <div class="brand-title">TRUNG TÂM TOÁN AN PHÚC — CỔNG GIÁO VIÊN</div>
-          <div class="brand-slogan">Vững kiến thức. Chắc tương lai. • Phiên bản V5.3</div>
+          <div class="brand-slogan">Vững kiến thức. Chắc tương lai. • Phiên bản V5.5</div>
         </div>
       </div>
       <div class="header-right">
@@ -221,28 +254,43 @@
           <div class="user-avatar">H</div>
           <span class="text-sm fw-700">Thầy Hải</span>
         </div>
-        <button type="button" class="btn-header-light" onclick="navigateToPortal('/')"><i class="bi bi-house"></i> Về trang chủ</button>
+        <button type="button" class="btn-header-light" onclick="navigateToPortal('/')"><i class="bi bi-house"></i> Trang chủ</button>
         <button type="button" class="btn-header-light" onclick="logoutAdmin(true)"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
       </div>
     </header>
 
-    <div class="teacher-layout">
-      <aside class="teacher-sidebar" aria-label="Menu Cổng Giáo viên">
-        <div class="portal-sidebar-brand">QUẢN TRỊ TRUNG TÂM</div>
-        <nav class="tabs teacher-nav-vertical" role="tablist" aria-label="12 phân hệ Giáo viên">
-          <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="overview" onclick="changeTab('overview', this)"><i class="bi bi-speedometer2"></i><span>1. Tổng quan</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="hs" onclick="changeTab('hs', this)"><i class="bi bi-people"></i><span>2. Quản lý học sinh</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="dd" onclick="changeTab('dd', this)"><i class="bi bi-check2-square"></i><span>3. Điểm danh</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="ds" onclick="changeTab('ds', this)"><i class="bi bi-award"></i><span>4. Điểm số – Score Studio</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="hp" onclick="changeTab('hp', this)"><i class="bi bi-wallet2"></i><span>5. Học phí</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tk" onclick="changeTab('tk', this)"><i class="bi bi-bar-chart-line"></i><span>6. Báo cáo – Thống kê</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="ex" onclick="changeTab('ex', this)"><i class="bi bi-journal-check"></i><span>7. Ngân hàng đề &amp; Kết quả</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="lib" onclick="changeTab('lib', this)"><i class="bi bi-folder2-open"></i><span>8. Thư viện tài liệu</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tl" onclick="changeTab('tl', this)"><i class="bi bi-calendar-week"></i><span>Phát TL &amp; Thời khóa biểu</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="geom" onclick="changeTab('geom', this)"><i class="bi bi-compass"></i><span>9. Smart Hình Học</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="zalo" onclick="changeTab('zalo', this)"><i class="bi bi-chat-dots-fill"></i><span>10. Zalo – Thông báo</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="acc" onclick="changeTab('acc', this)"><i class="bi bi-person-badge"></i><span>11. Tài khoản học sinh</span></button>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="st" onclick="changeTab('st', this)"><i class="bi bi-gear"></i><span>12. Cài đặt</span></button>
+    <div class="teacher-layout" id="teacher-layout">
+      <div class="teacher-sidebar-backdrop" id="teacher-sidebar-backdrop" onclick="toggleTeacherSidebar(true)"></div>
+      <aside class="teacher-sidebar" id="teacher-sidebar" aria-label="Menu Cổng Giáo viên">
+        <div class="portal-sidebar-head">
+          <span class="portal-sidebar-brand" style="border:0;padding:0;margin:0;">QUẢN TRỊ TRUNG TÂM</span>
+          <button type="button" class="btn btn-xs btn-outline teacher-drawer-close" onclick="toggleTeacherSidebar(true)" aria-label="Đóng menu">✕</button>
+        </div>
+        <nav class="tabs teacher-nav-vertical" role="tablist" aria-label="Danh mục quản trị Giáo viên">
+          <div class="nav-group-label">Tổng quan</div>
+          <button type="button" role="tab" aria-selected="true" class="tab active" data-tab="overview" onclick="changeTab('overview', this)"><i class="bi bi-speedometer2"></i><span>Bảng điều khiển</span></button>
+
+          <div class="nav-group-label">Quản lý học tập</div>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="hs" onclick="changeTab('hs', this)"><i class="bi bi-people"></i><span>Quản lý học sinh</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="dd" onclick="changeTab('dd', this)"><i class="bi bi-check2-square"></i><span>Điểm danh</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="ds" onclick="changeTab('ds', this)"><i class="bi bi-award"></i><span>Điểm số – Score Studio</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="ex" onclick="changeTab('ex', this)"><i class="bi bi-journal-check"></i><span>Ngân hàng đề &amp; Kết quả</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="acc" onclick="changeTab('acc', this)"><i class="bi bi-person-badge"></i><span>Tài khoản học sinh</span></button>
+
+          <div class="nav-group-label">Tài chính</div>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="hp" onclick="changeTab('hp', this)"><i class="bi bi-wallet2"></i><span>Học phí</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tk" onclick="changeTab('tk', this)"><i class="bi bi-bar-chart-line"></i><span>Báo cáo – Thống kê</span></button>
+
+          <div class="nav-group-label">Học liệu</div>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="lib" onclick="changeTab('lib', this)"><i class="bi bi-folder2-open"></i><span>Thư viện tài liệu</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tl" onclick="changeTab('tl', this)"><i class="bi bi-calendar-week"></i><span>Phát tài liệu &amp; Thời khóa biểu</span></button>
+
+          <div class="nav-group-label">Giao tiếp và hệ thống</div>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="zalo" onclick="changeTab('zalo', this)"><i class="bi bi-chat-dots-fill"></i><span>Zalo – Thông báo</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="st" onclick="changeTab('st', this)"><i class="bi bi-gear"></i><span>Cài đặt</span></button>
+
+          <div class="nav-group-label">Công cụ độc lập</div>
+          <a class="tab nav-external-link" href="/smart-hinh-hoc/"><i class="bi bi-compass"></i><span>Smart Hình Học V3 ↗</span></a>
         </nav>
       </aside>
 
@@ -266,19 +314,20 @@
         <section id="tab-overview" class="panel active">
           <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:14px;">
             <div>
-              <h2 style="font-size:19px;color:var(--ap-navy-deep);margin:0;"><i class="bi bi-speedometer2"></i> Tổng quan Trung tâm Toán An Phúc</h2>
+              <h2 style="font-size:19px;color:var(--ap-navy-deep);margin:0;"><i class="bi bi-speedometer2"></i> Bảng điều khiển Trung tâm Toán An Phúc <span id="ov-period-badge" class="badge badge-info" style="margin-left:6px;">Tháng hiện tại</span></h2>
               <div id="ov-exam-sync-note" class="mini-note" style="margin-top:4px;">Số liệu thực đồng bộ từ Google Sheets &amp; anphuckiemtra.vercel.app</div>
             </div>
             <button type="button" class="btn btn-sm btn-outline" onclick="loadTeacherOverviewMetrics()"><i class="bi bi-arrow-clockwise"></i> Cập nhật số liệu</button>
           </div>
           <div class="ap-kpi-grid-6">
-            <div class="ap-kpi-box navy"><span>HS đang học</span><strong id="ov-active-students">—</strong></div>
-            <div class="ap-kpi-box blue"><span>Lớp hoạt động</span><strong id="ov-active-classes">—</strong></div>
-            <div class="ap-kpi-box emerald"><span>Đã đóng HP kỳ này</span><strong id="ov-paid-month">—</strong></div>
+            <div class="ap-kpi-box navy"><span>Học sinh đang học</span><strong id="ov-active-students">—</strong></div>
+            <div class="ap-kpi-box blue"><span>Lớp đang hoạt động</span><strong id="ov-active-classes">—</strong></div>
+            <div class="ap-kpi-box emerald"><span>Đã đóng học phí</span><strong id="ov-paid-month">—</strong></div>
             <div class="ap-kpi-box warn"><span>Chưa đóng học phí</span><strong id="ov-unpaid-month">—</strong></div>
+            <div class="ap-kpi-box blue"><span>Thông báo Zalo đang chờ</span><strong id="ov-zalo-pending">0</strong></div>
             <div class="ap-kpi-box violet"><span>Tỉ lệ chuyên cần tháng</span><strong id="ov-attendance-rate">—</strong></div>
             <div class="ap-kpi-box blue"><span>Đề trực tuyến công bố</span><strong id="ov-published-exams">—</strong></div>
-            <div class="ap-kpi-box warn"><span>HS còn bài bắt buộc</span><strong id="ov-pending-mandatory">—</strong></div>
+            <div class="ap-kpi-box warn"><span>Bài trực tuyến cần theo dõi (HS)</span><strong id="ov-pending-mandatory">—</strong></div>
           </div>
           <div class="sub-card">
             <h3 style="font-size:15px;margin-bottom:10px;">Thao tác nhanh dành cho Giáo viên</h3>
@@ -436,28 +485,54 @@
 
     <!-- TAB 4: HOC PHI -->
     <section id="tab-hp" class="panel">
-      <div id="hp-auto-status-box" class="tuition-auto-card" style="margin-bottom:16px;"></div>
-      <div class="toolbar">
-        <select id="hp-month" onchange="loadTuitionStatus()"></select>
-        <select id="hp-year" onchange="loadTuitionStatus()"></select>
-        <select id="hp-filter-khoi" onchange="loadTuitionStatus()"></select>
-        <select id="hp-filter-lop" onchange="loadTuitionStatus()"></select>
-        <select id="hp-filter-status" onchange="loadTuitionStatus()">
+      <!-- A. Tiêu đề & Tình trạng học phí -->
+      <div class="hp-section-head">
+        <div>
+          <h2 style="font-size:18px;color:var(--ap-navy-deep);margin:0;"><i class="bi bi-wallet2"></i> Quản lý Học phí &amp; Biên nhận</h2>
+          <div class="mini-note">Theo dõi thu tiền mặt/chuyển khoản, gửi nhắc Zalo, in phiếu A4/A5 và đối soát Google Sheets</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline" onclick="changeTab('tk')"><i class="bi bi-printer"></i> In học phí A4/A5 &amp; Công nợ</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="syncStagingTuitionFromProdAdmin()" title="Bổ sung dữ liệu học phí &amp; lịch học còn thiếu từ Sheet chính (chỉ đọc Sheet chính)"><i class="bi bi-cloud-download"></i> Đồng bộ Google Sheets</button>
+        </div>
+      </div>
+
+      <div id="hp-auto-status-box" class="tuition-auto-card" style="margin-bottom:14px;"></div>
+
+      <!-- B. Thống kê nhanh -->
+      <div id="hp-summary-bar" class="hp-summary-strip" style="margin-bottom:12px;"></div>
+
+      <!-- C. Thanh lọc -->
+      <div class="toolbar hp-filter-card">
+        <select id="hp-month" aria-label="Tháng học phí" onchange="loadTuitionStatus()"></select>
+        <select id="hp-year" aria-label="Năm học phí" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-khoi" aria-label="Khối học phí" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-lop" aria-label="Lớp học phí" onchange="loadTuitionStatus()"></select>
+        <select id="hp-filter-status" aria-label="Trạng thái học phí" onchange="loadTuitionStatus()">
           <option value="">Tất cả trạng thái</option>
           <option value="UNPAID">Chưa đóng</option>
           <option value="PAID">Đã đóng</option>
           <option value="EXEMPT">Miễn học phí</option>
           <option value="PAUSED">Nghỉ tạm thời</option>
         </select>
-        <input type="text" id="hp-search-term" placeholder="Hoặc tìm tên / SĐT (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
+        <input type="text" id="hp-search-term" placeholder="Tìm tên / SĐT (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
         <button type="button" class="btn btn-primary" onclick="loadTuitionStatus()"><i class="bi bi-search"></i> Tải bảng phí</button>
-        <button type="button" class="btn btn-outline" onclick="syncStagingTuitionFromProdAdmin()" title="Bổ sung dữ liệu học phí &amp; lịch học còn thiếu từ Sheet chính (chỉ đọc Sheet chính)"><i class="bi bi-cloud-download"></i> Đồng bộ từ Sheet chính</button>
         <button type="button" class="btn btn-warning" onclick="sendBulkTuitionZalo()"><i class="bi bi-megaphone"></i> Nhắc phí hàng loạt</button>
       </div>
-      <div id="hp-summary-bar" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:12px;"></div>
+
+      <!-- E (khi có lựa chọn): Thanh thao tác hàng loạt -->
+      <div id="hp-bulk-bar" class="hp-bulk-bar" style="display:none;">
+        <span>Đã chọn <strong id="hp-selected-count">0</strong> học sinh</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-warning" onclick="sendSelectedTuitionReminders()"><i class="bi bi-chat-dots"></i> Nhắc Zalo học sinh đã chọn</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="clearTuitionSelection()">Bỏ chọn</button>
+        </div>
+      </div>
+
+      <!-- D. Bảng dữ liệu -->
       <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng thu học phí theo tháng">
         <table>
-          <thead><tr><th style="width:56px;">STT</th><th>Học sinh &amp; Liên hệ</th><th>Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
+          <thead><tr><th style="width:40px;"><input type="checkbox" id="hp-select-all" aria-label="Chọn tất cả học sinh chưa đóng" onchange="toggleAllTuitionRows(this.checked)"></th><th style="width:52px;">STT</th><th>Học sinh &amp; Liên hệ</th><th class="text-right">Học phí</th><th>Trạng thái</th><th>Thời gian thu</th><th class="text-right">Thao tác</th></tr></thead>
           <tbody id="hp-table-body"></tbody>
         </table>
       </div>
@@ -466,11 +541,11 @@
         <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
           <h3 style="font-size:16px;margin:0;color:var(--ap-navy-deep);"><i class="bi bi-clock-history"></i> Lịch sử đóng tiền (Tuition &amp; TuitionRecords)</h3>
           <div class="flex flex-wrap gap-2">
-            <select id="hp-hist-scope" onchange="loadTuitionHistory()">
+            <select id="hp-hist-scope" aria-label="Phạm vi lịch sử" onchange="loadTuitionHistory()">
               <option value="all">Toàn bộ các tháng</option>
               <option value="month">Chỉ tháng đang chọn</option>
             </select>
-            <select id="hp-hist-method" onchange="loadTuitionHistory()">
+            <select id="hp-hist-method" aria-label="Hình thức đóng" onchange="loadTuitionHistory()">
               <option value="">Mọi hình thức</option>
               <option value="TM">Tiền mặt (TM)</option>
               <option value="CK">Chuyển khoản (CK)</option>
@@ -484,7 +559,7 @@
         <div id="hp-hist-summary" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:10px;"></div>
         <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng lịch sử đóng tiền">
           <table>
-            <thead><tr><th>Kỳ phí</th><th>Học sinh &amp; Lớp</th><th>Số tiền</th><th>Hình thức</th><th>Ngày thu</th><th>Nguồn</th></tr></thead>
+            <thead><tr><th>Kỳ phí</th><th>Học sinh &amp; Lớp</th><th class="text-right">Số tiền</th><th>Hình thức</th><th>Ngày thu</th><th>Nguồn</th></tr></thead>
             <tbody id="hp-hist-body"></tbody>
           </table>
         </div>
@@ -796,19 +871,7 @@
       </details>
     </section>
 
-    <!-- TAB 8: CAI DAT, ZALO GATEWAY & DANG KY HOC -->
-    <section id="tab-geom" class="panel">
-      <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:12px;">
-        <div>
-          <h3 style="font-size:17px;margin:0;"><i class="bi bi-compass-fill"></i> Smart Hình Học V3 (Giảng dạy &amp; Luyện tập THCS 6–9)</h3>
-          <div class="mini-note">Công cụ thước, ê-ke, compa và 144 bài dựng hình trực quan</div>
-        </div>
-        <a class="btn btn-primary btn-sm" href="/smart-hinh-hoc/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Mở toàn màn hình ↗</a>
-      </div>
-      <div class="ap-geom-frame-wrap">
-        <iframe id="admin-geom-iframe" src="about:blank" title="Smart Hình Học V3 — Giáo viên" allow="fullscreen"></iframe>
-      </div>
-    </section>
+    <!-- TAB 8: ZALO GATEWAY & CAI DAT -->
 
     <section id="tab-zalo" class="panel">
       <div class="sub-card" style="margin-top:0;">
@@ -970,7 +1033,7 @@
   <div id="modal-login" class="modal" role="dialog" aria-modal="true">
     <div class="modal-box login-modal-card">
       <div class="login-shield"><i class="bi bi-shield-lock-fill"></i></div>
-      <h2 style="color:var(--ap-navy-deep);margin-bottom:6px;">Đăng nhập Giáo viên V5.0</h2>
+      <h2 style="color:var(--ap-navy-deep);margin-bottom:6px;">Đăng nhập Giáo viên</h2>
       <p class="text-sm text-muted" style="margin-bottom:14px;">Xác thực tài khoản quản trị để truy cập Google Sheets &amp; Zalo Gateway</p>
       <form onsubmit="submitAdminLogin(event)">
         <div class="row" style="text-align:left;">
@@ -1161,19 +1224,19 @@
   <div id="toast"></div>
   <div id="loader"><div><i class="bi bi-arrow-repeat" style="font-size:28px;color:var(--ap-blue);"></i><div class="fw-700 mt-1">Đang xử lý...</div></div></div>
 
-  <script src="/config.js?v=5.3.2"></script>
-  <script defer src="/js/utils.js?v=5.3.2"></script>
-  <script defer src="/js/api.js?v=5.3.2"></script>
-  <script defer src="/js/router.js?v=5.3.2"></script>
-  <script defer src="/js/exam-tree.js?v=5.3.2"></script>
-  <script defer src="/js/tuition-print.js?v=5.3.2"></script>
-  <script defer src="/js/parent.js?v=5.3.2"></script>
-  <script defer src="/js/student-portal.js?v=5.3.2"></script>
-  <script defer src="/js/admin-core.js?v=5.3.2"></script>
-  <script defer src="/js/admin-accounts.js?v=5.3.2"></script>
-  <script defer src="/js/admin-scores.js?v=5.3.2"></script>
-  <script defer src="/js/admin-reports.js?v=5.3.2"></script>
-  <script defer src="/js/admin-documents.js?v=5.3.2"></script>
-  <script defer src="/js/main.js?v=5.3.2"></script>
+  <script src="/config.js?v=5.5.0"></script>
+  <script defer src="/js/utils.js?v=5.5.0"></script>
+  <script defer src="/js/api.js?v=5.5.0"></script>
+  <script defer src="/js/router.js?v=5.5.0"></script>
+  <script defer src="/js/exam-tree.js?v=5.5.0"></script>
+  <script defer src="/js/tuition-print.js?v=5.5.0"></script>
+  <script defer src="/js/parent.js?v=5.5.0"></script>
+  <script defer src="/js/student-portal.js?v=5.5.0"></script>
+  <script defer src="/js/admin-core.js?v=5.5.0"></script>
+  <script defer src="/js/admin-accounts.js?v=5.5.0"></script>
+  <script defer src="/js/admin-scores.js?v=5.5.0"></script>
+  <script defer src="/js/admin-reports.js?v=5.5.0"></script>
+  <script defer src="/js/admin-documents.js?v=5.5.0"></script>
+  <script defer src="/js/main.js?v=5.5.0"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // ============================================================================
-// AN PHUC EDUCATION V5.3 - CỔNG HỌC SINH ĐỘC LẬP
+// AN PHUC EDUCATION V5.5 - CỔNG HỌC SINH ĐỘC LẬP
 // Quyền riêng tư tuyệt đối: KHÔNG hiển thị học phí, SĐT phụ huynh, quản trị hay dữ liệu HS khác.
-// Menu 8 mục:
-//   1. home (Trang học tập)          2. bank (Ngân hàng đề Toán)
-//   3. todo (Bài cần làm)             4. done (Bài đã hoàn thành)
-//   5. results (Kết quả học tập)      6. geometry (Smart Hình Học V3)
-//   7. documents (Thư viện tài liệu)  8. account (Tài khoản của em)
+// Menu 7 mục:
+//   1. home (Trang học tập)          2. bank (Ngân hàng đề)
+//   3. todo (Bài cần làm)             4. done (Bài đã làm)
+//   5. results (Kết quả học tập)      6. documents (Thư viện tài liệu)
+//   7. account (Tài khoản của em)
 // ============================================================================
 
 const STUDENT_SESSION_KEY = 'ap_student_session_v53';
@@ -485,25 +485,6 @@ function selectStudentMenuTab(tabId, updateUrl = true) {
     return;
   }
 
-  if (STUDENT_ACTIVE_TAB === 'geometry') {
-    const geomUrl = safeUrl(window.ANPHUC_CONFIG?.SMART_GEOMETRY_URL || '/smart-hinh-hoc/');
-    ws.innerHTML = `
-      <div class="portal-subhead">
-        <div>
-          <h3><i class="bi bi-compass-fill" style="color:#5b21b6;"></i> Smart Hình Học V3</h3>
-          <div class="mini-note">144 bài dựng hình Toán THCS 6–9 với Thước, Ê-ke, Compa và từng bước trực quan</div>
-        </div>
-        <div class="flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-sm btn-outline" onclick="toggleStudentGeomFullscreen()"><i class="bi bi-arrows-fullscreen"></i> Toàn màn hình</button>
-          <a class="btn btn-sm btn-primary" href="${geomUrl}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Mở cửa sổ mới</a>
-        </div>
-      </div>
-      <div class="ap-geom-frame-wrap" id="stu-geom-wrap">
-        <iframe src="${geomUrl}" title="Smart Hình Học V3 — An Phúc Education" allow="fullscreen" loading="lazy"></iframe>
-      </div>`;
-    return;
-  }
-
   if (STUDENT_ACTIVE_TAB === 'documents') {
     renderStudentDocumentsView_(ws, String(s.grade || ''));
     return;
@@ -548,18 +529,6 @@ function selectStudentMenuTab(tabId, updateUrl = true) {
           </form>
         </div>
       </div>`;
-  }
-}
-
-function toggleStudentGeomFullscreen() {
-  const wrap = document.getElementById('stu-geom-wrap');
-  if (!wrap) return;
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  } else if (wrap.requestFullscreen) {
-    wrap.requestFullscreen().catch(() => wrap.classList.toggle('expanded'));
-  } else {
-    wrap.classList.toggle('expanded');
   }
 }
 

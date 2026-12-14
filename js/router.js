@@ -1,18 +1,26 @@
 // ============================================================================
-// AN PHUC EDUCATION V5.3 - THREE-PORTAL ROUTER & PORTAL SHELL SWITCHER
+// AN PHUC EDUCATION V5.5 - FOUR-PORTAL ROUTER & PORTAL SHELL SWITCHER
 // Routes:
-//   /                      -> Trang chủ 3 cổng (Giáo viên - Phụ huynh - Học sinh)
+//   /                      -> Trang chủ 4 cổng (Giáo viên - Phụ huynh - Học sinh - Smart Hình Học V3)
 //   /giao-vien             -> Cổng Giáo viên
 //   /phu-huynh             -> Cổng Phụ huynh
 //   /hoc-sinh              -> Cổng Học sinh (Trang học tập)
 //   /hoc-sinh/ngan-hang-de -> Ngân hàng đề Toán
 //   /hoc-sinh/ket-qua      -> Kết quả học tập
-//   /hoc-sinh/ve-hinh      -> Smart Hình Học V3
 //   /hoc-sinh/tai-lieu     -> Thư viện tài liệu
-// Legacy hashes (#landing, #parent, #admin) mapped cleanly without 404.
+//   /smart-hinh-hoc/       -> Cổng 4 độc lập: Smart Hình Học V3
+// Legacy paths (/hoc-sinh/ve-hinh) & hashes (#landing, #parent, #admin) mapped cleanly without 404.
 // ============================================================================
 
 window.CURRENT_PORTAL = 'landing';
+
+function setPortalDocumentTitle_(portal) {
+  const base = 'TRUNG TÂM TOÁN AN PHÚC';
+  if (portal === 'teacher') document.title = `Cổng Giáo viên — ${base}`;
+  else if (portal === 'parent') document.title = `Cổng Phụ huynh — ${base}`;
+  else if (portal === 'student') document.title = `Cổng Học sinh — ${base}`;
+  else document.title = `${base} — Nền tảng Quản lý & Học tập Trực tuyến`;
+}
 
 function parsePortalRoute_(pathname, hash) {
   const cleanPath = String(pathname || '/').replace(/\/+$/, '') || '/';
@@ -42,7 +50,6 @@ function normalizeStudentSubRoute_(subRoute) {
   const s = String(subRoute || '').toLowerCase();
   if (s === 'ngan-hang-de') return 'bank';
   if (s === 'ket-qua') return 'results';
-  if (s === 've-hinh') return 'geometry';
   if (s === 'tai-lieu') return 'documents';
   if (s === 'bai-can-lam') return 'todo';
   if (s === 'da-hoan-thanh') return 'done';
@@ -54,7 +61,6 @@ function studentTabToPath_(tabId) {
   switch (tabId) {
     case 'bank': return '/hoc-sinh/ngan-hang-de';
     case 'results': return '/hoc-sinh/ket-qua';
-    case 'geometry': return '/hoc-sinh/ve-hinh';
     case 'documents': return '/hoc-sinh/tai-lieu';
     default: return '/hoc-sinh';
   }
@@ -108,6 +114,7 @@ async function applyPortalRoute_(pathname, hash) {
       }
     }
     window.CURRENT_PORTAL = 'teacher';
+    setPortalDocumentTitle_('teacher');
     landing.style.display = 'none';
     parentEl.style.display = 'none';
     studentEl.style.display = 'none';
@@ -120,6 +127,7 @@ async function applyPortalRoute_(pathname, hash) {
 
   if (parsed.portal === 'parent') {
     window.CURRENT_PORTAL = 'parent';
+    setPortalDocumentTitle_('parent');
     landing.style.display = 'none';
     teacherEl.style.display = 'none';
     studentEl.style.display = 'none';
@@ -131,7 +139,12 @@ async function applyPortalRoute_(pathname, hash) {
   }
 
   if (parsed.portal === 'student') {
+    if (String(parsed.subRoute || '').toLowerCase() === 've-hinh') {
+      window.location.href = '/smart-hinh-hoc/';
+      return;
+    }
     window.CURRENT_PORTAL = 'student';
+    setPortalDocumentTitle_('student');
     landing.style.display = 'none';
     teacherEl.style.display = 'none';
     parentEl.style.display = 'none';
@@ -145,6 +158,7 @@ async function applyPortalRoute_(pathname, hash) {
 
   // Landing page: ZERO API requests to Google Sheets / Exam Bank / Geometry
   window.CURRENT_PORTAL = 'landing';
+  setPortalDocumentTitle_('landing');
   landing.style.display = 'flex';
   teacherEl.style.display = 'none';
   parentEl.style.display = 'none';
