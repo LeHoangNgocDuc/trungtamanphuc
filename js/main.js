@@ -20,6 +20,7 @@ function initGradeAndClassPairs_() {
     { g: 'ds-khoi', c: 'ds-lop', all: false, def: '6' },
     { g: 'hp-filter-khoi', c: 'hp-filter-lop', all: true },
     { g: 'tl-filter-khoi', c: 'tl-filter-lop', all: true },
+    { g: 'acc-filter-grade', c: 'acc-filter-class', all: true },
     { g: 'hw-khoi', c: 'hw-lop', all: false, def: '6' },
     { g: 'tk-khoi', c: 'tk-lop', all: true }
   ];
@@ -133,11 +134,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (dsDate && !dsDate.value) dsDate.value = todayLocalISO();
   if (typeof noticeResetLetter === 'function') noticeResetLetter();
 
-  const hash = String(window.location.hash || '').toLowerCase();
-  if (hash === '#parent') {
-    await switchAppMode('parent');
-  } else if (hash === '#admin') {
-    await switchAppMode('admin');
+  if (typeof applyPortalRoute_ === 'function') {
+    await applyPortalRoute_(window.location.pathname, window.location.hash);
   } else {
     await switchAppMode('landing');
   }

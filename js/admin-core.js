@@ -5,7 +5,7 @@
  */
 
 window.TAB_LOADED = {};
-window.currentAdminTab = 'hs';
+window.currentAdminTab = 'overview';
 window.studentPageState = { page: 1, page_size: 40, total: 0, total_pages: 1, items: [] };
 window.studentSearchTimer = null;
 window.currentAttendanceRows = [];
@@ -127,7 +127,9 @@ async function changeTab(tabId, btnEl) {
     p.classList.toggle('active', p.id === `tab-${tabId}`);
   });
 
-  if (tabId === 'hs') {
+  if (tabId === 'overview') {
+    await Promise.all([loadDashboardStats(), loadTeacherOverviewMetrics()]);
+  } else if (tabId === 'hs') {
     await Promise.all([loadDashboardStats(), loadStudentsPage(window.studentPageState.page || 1)]);
   } else if (tabId === 'dd') {
     const dEl = document.getElementById('dd-date');
@@ -145,12 +147,53 @@ async function changeTab(tabId, btnEl) {
     await Promise.all([loadMaterialStatus(), loadHomeworkList(), loadAdminSchedules()]);
   } else if (tabId === 'tk') {
     if (typeof loadReportBundle === 'function') await loadReportBundle();
+  } else if (tabId === 'geom') {
+    const frame = document.getElementById('admin-geom-iframe');
+    if (frame && (!frame.src || frame.src === 'about:blank')) {
+      frame.src = window.ANPHUC_CONFIG?.SMART_GEOMETRY_URL || '/smart-hinh-hoc/';
+    }
+  } else if (tabId === 'zalo') {
+    await Promise.all([loadSettings(), loadZaloQueueStatus(), loadZaloDiagnostics()]);
+  } else if (tabId === 'acc') {
+    if (typeof loadAdminStudentAccounts === 'function') await loadAdminStudentAccounts();
   } else if (tabId === 'st') {
     const tasks = [loadSettings(), loadRegistrations(), loadZaloQueueStatus(), loadZaloDiagnostics(), loadSecurityLogs()];
     if (typeof loadDocumentLibraryConfig === 'function') tasks.push(loadDocumentLibraryConfig());
     await Promise.all(tasks);
   }
   window.TAB_LOADED[tabId] = true;
+}
+
+async function loadTeacherOverviewMetrics() {
+  const now = new Date();
+  const month = now.getMonth() + 1;
+  const year = now.getFullYear();
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  try {
+    const res = await callAPI('getTeacherOverviewMetrics', { month, year }, 'GET');
+    const d = res?.data || {};
+    setText('ov-active-students', String(d.active_students ?? 'Chưa tải'));
+    setText('ov-active-classes', String(d.active_classes ?? 'Chưa tải'));
+    setText('ov-paid-month', `${d.paid_month_count ?? 0}`);
+    setText('ov-unpaid-month', `${d.unpaid_month_count ?? 0}`);
+    setText('ov-attendance-rate', d.attendance_rate_percent !== null && d.attendance_rate_percent !== undefined ? `${d.attendance_rate_percent}%` : 'Chưa có dữ liệu tháng');
+    if (d.exam_service_available) {
+      setText('ov-published-exams', String(d.published_exams_count ?? 0));
+      setText('ov-pending-mandatory', d.pending_mandatory_students_count !== null && d.pending_mandatory_students_count !== undefined ? String(d.pending_mandatory_students_count) : 'Chưa tải được');
+    } else {
+      setText('ov-published-exams', 'Chưa tải được');
+      setText('ov-pending-mandatory', 'Chưa tải được');
+    }
+    const noteEl = document.getElementById('ov-exam-sync-note');
+    if (noteEl) {
+      noteEl.textContent = d.exam_service_available
+        ? `Kết nối anphuckiemtra.vercel.app sẵn sàng (Tháng ${month}/${year}).`
+        : `Ngân hàng đề trực tuyến: ${d.exam_portal_error || 'Chưa tải được dữ liệu'}`;
+    }
+  } catch (_err) {
+    setText('ov-published-exams', 'Chưa tải được');
+    setText('ov-pending-mandatory', 'Chưa tải được');
+  }
 }
 
 async function loadDashboardStats() {

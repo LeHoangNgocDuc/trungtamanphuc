@@ -1,4 +1,12 @@
 {
+  "rewrites": [
+    { "source": "/giao-vien", "destination": "/index.html" },
+    { "source": "/giao-vien/(.*)", "destination": "/index.html" },
+    { "source": "/phu-huynh", "destination": "/index.html" },
+    { "source": "/phu-huynh/(.*)", "destination": "/index.html" },
+    { "source": "/hoc-sinh", "destination": "/index.html" },
+    { "source": "/hoc-sinh/(.*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/",

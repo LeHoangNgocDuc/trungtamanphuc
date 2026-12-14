@@ -9,7 +9,9 @@ const PUBLIC_GET_ACTIONS = new Set([
 const PUBLIC_POST_ACTIONS = new Set([
   'adminLogin', 'publicVerifyStudentPhone', 'verifyParentStudent', 'submitRegistration',
   'publicVerifyStudentPortal', 'publicGetStudentExamLaunch',
-  'publicRefreshStudentPortalSummary', 'publicRestoreFamilySession'
+  'publicRefreshStudentPortalSummary', 'publicRestoreFamilySession',
+  'publicGetStudentExamTree', 'publicGetStudentExamDetail', 'publicSwitchParentChild',
+  'publicStudentAccountLogin', 'publicChangeStudentOwnPin'
 ]);
 const PUBLIC_API_STATE = { status: 'unknown', version: '', apiBuild: '', diagnostic: '', message: '' };
 
@@ -129,7 +131,7 @@ async function checkPublicBackend_(showOk = false) {
     PUBLIC_API_STATE.version = v;
     PUBLIC_API_STATE.apiBuild = build;
     if ((!isV5x && !isCompatV4) || !supportsLogin) {
-      PUBLIC_API_STATE.diagnostic = `Backend Apps Script (${build || v || 'không nhận diện'}) chưa tương thích V5.1. Hãy dán Code.gs + Module_*.gs trong AN_PHUC_V5/backend/ vào Apps Script và Deploy New Version.`;
+      PUBLIC_API_STATE.diagnostic = `Backend Apps Script (${build || v || 'không nhận diện'}) chưa tương thích V5.3. Hãy dán Code.gs + Module_*.gs trong AN_PHUC_V5/backend/ vào Apps Script và Deploy New Version.`;
       setPublicApiStatus_('warn', '⚠️ ' + escapeHtml(PUBLIC_API_STATE.diagnostic));
       return false;
     }
