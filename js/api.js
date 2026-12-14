@@ -126,7 +126,7 @@ async function checkPublicBackend_(showOk = false) {
     const v = String(r?.data?.version || r?.meta?.version || '');
     const build = String(r?.data?.api_build || r?.meta?.api_build || '');
     const supportsLogin = r?.data?.capabilities?.admin_login === true;
-    const isV5x = v === 'V5.0' || v === 'V5.1' || /^V5\./i.test(v);
+    const isV5x = /^V5\./i.test(v);
     const isCompatV4 = v === 'V4.27';
     PUBLIC_API_STATE.version = v;
     PUBLIC_API_STATE.apiBuild = build;
@@ -153,7 +153,21 @@ async function checkPublicBackend_(showOk = false) {
   }
 }
 
-async function callAPI(action, params = {}, method = 'GET') {
+const INFLIGHT_GET_PROMISES = new Map();
+
+async function callAPI(action, params = {}, method = 'GET', opts = {}) {
+  // V5.5: gộp các GET giống hệt đang bay để không tạo request trùng
+  if (method === 'GET' && !(opts && opts.signal)) {
+    const k = apiCacheKey(action, params);
+    if (INFLIGHT_GET_PROMISES.has(k)) return INFLIGHT_GET_PROMISES.get(k);
+    const p = callAPIInner_(action, params, method, opts).finally(() => INFLIGHT_GET_PROMISES.delete(k));
+    INFLIGHT_GET_PROMISES.set(k, p);
+    return p;
+  }
+  return callAPIInner_(action, params, method, opts);
+}
+
+async function callAPIInner_(action, params = {}, method = 'GET', opts = {}) {
   const apiUrl = getApiUrl();
   if (!apiUrl) {
     throw new Error('Chưa cấu hình API_URL trong config.js. Bấm "Gắn URL Staging" để kiểm thử với Apps Script Staging.');
@@ -189,13 +203,19 @@ async function callAPI(action, params = {}, method = 'GET') {
 
   const controller = new AbortController();
   options.signal = controller.signal;
-  const timeoutMs = action === 'uploadLibraryDocument' ? 90000 : (isPublic ? 22000 : 35000);
+  if (opts && opts.signal) {
+    if (opts.signal.aborted) controller.abort();
+    else opts.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  if (opts && opts.priority === 'low') options.priority = 'low';
+  const timeoutMs = action === 'uploadLibraryDocument' ? 90000 : (action === 'processZaloQueue' ? 120000 : (isPublic ? 22000 : 35000));
   const tid = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   try {
     response = await fetch(url, options);
   } catch (e) {
     if (e.name === 'AbortError') {
+      if (opts && opts.signal && opts.signal.aborted) { const ae = new Error('ABORTED_STALE'); ae.name = 'AbortError'; ae.stale = true; throw ae; }
       throw new Error('Yêu cầu phản hồi quá lâu (timeout). Vui lòng thử lại.');
     }
     throw e;
@@ -231,7 +251,8 @@ async function callAPI(action, params = {}, method = 'GET') {
       'queueScoreParentHighlights', 'saveAndSendHomework', 'processZaloQueue',
       'submitRegistration'
     ]);
-    if (qActions.has(action) && isAdminAuthenticated() && typeof refreshZaloQueueStatus === 'function') {
+    const selfReporting = action === 'saveAttendance' || action === 'processZaloQueue';
+    if (!selfReporting && !(opts && opts.background) && qActions.has(action) && isAdminAuthenticated() && typeof refreshZaloQueueStatus === 'function') {
       setTimeout(refreshZaloQueueStatus, 250);
     }
   }
