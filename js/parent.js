@@ -1,4 +1,4 @@
-// AN PHUC EDUCATION V5.0 - Parent Portal & Public Google Drive Library
+// AN PHUC EDUCATION V5.1 - Parent Portal, Student Portal & Public Google Drive Library
 let CHAT_STATE = { mode: null, candidate: null };
 let CHAT_SEND_BUSY = false;
 let PUBLIC_PORTAL_READY = false;
@@ -6,12 +6,42 @@ let CURRENT_PARENT_SERVICE = 'home';
 
 const PUBLIC_BOOTSTRAP_KEY = 'ap_public_bootstrap_v50';
 const PUBLIC_BOOTSTRAP_TTL = 5 * 60 * 1000;
+const FAMILY_SESSION_KEY = 'ap_family_session_v51';
 let PUBLIC_BOOTSTRAP = null;
 let PUBLIC_BOOTSTRAP_PROMISE = null;
+let STUDENT_PORTAL_DATA = null;
 
 let PUBLIC_DOCS_CACHE = null;
 let PUBLIC_DOCS_STATE = { grade: '', category: '', term: '' };
 let PUBLIC_DOC_SEARCH_TIMER = null;
+
+function getSavedFamilySession_() {
+  try {
+    const raw = localStorage.getItem(FAMILY_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.portal_token ? parsed : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+function saveFamilySession_(token, meta) {
+  if (!token) return;
+  try {
+    localStorage.setItem(FAMILY_SESSION_KEY, JSON.stringify({
+      portal_token: String(token),
+      name: String((meta && meta.name) || ''),
+      class_info: String((meta && meta.class_info) || ''),
+      saved_at: Date.now()
+    }));
+  } catch (_e) {}
+}
+
+function clearSavedFamilySession_() {
+  STUDENT_PORTAL_DATA = null;
+  try { localStorage.removeItem(FAMILY_SESSION_KEY); } catch (_e) {}
+}
 
 function initPublicChat() {
   const body = document.getElementById('chat-body');
@@ -40,8 +70,11 @@ function renderParentWelcome_() {
         Tra cứu học tập &amp; học phí bảo mật, xem toàn bộ tài liệu đã công bố trên Google Drive, xem thời khóa biểu, đăng ký học và luyện dựng hình Toán THCS 6–9.
       </p>
       <div class="doc-grid" style="text-align:left;">
+        <button class="doc-card" style="cursor:pointer;border-color:#0f766e;background:#f0fdfa;" onclick="selectParentService('student')">
+          <div class="doc-card-head"><div class="doc-file-icon excel"><i class="bi bi-mortarboard-fill"></i></div><div><div class="doc-card-title">Cổng Học sinh &amp; Làm đề</div><div class="doc-card-desc">Bài giao, kết quả &amp; anphuckiemtra</div></div></div>
+        </button>
         <button class="doc-card" style="cursor:pointer;border-color:#a7f3d0;" onclick="selectParentService('lookup')">
-          <div class="doc-card-head"><div class="doc-file-icon excel"><i class="bi bi-search"></i></div><div><div class="doc-card-title">Tra cứu học tập &amp; học phí</div><div class="doc-card-desc">Xác thực SĐT phụ huynh</div></div></div>
+          <div class="doc-card-head"><div class="doc-file-icon excel"><i class="bi bi-search"></i></div><div><div class="doc-card-title">Tra cứu Phụ huynh</div><div class="doc-card-desc">Điểm lớp, trực tuyến &amp; học phí</div></div></div>
         </button>
         <button class="doc-card" style="cursor:pointer;border-color:#bfdbfe;" onclick="selectParentService('documents')">
           <div class="doc-card-head"><div class="doc-file-icon word"><i class="bi bi-folder2-open"></i></div><div><div class="doc-card-title">Thư viện tài liệu Drive</div><div class="doc-card-desc">Xem &amp; tải tài liệu đã công bố</div></div></div>
@@ -95,26 +128,25 @@ function activateParentTab_(service) {
 
 function updateParentChatFormVisibility_(service) {
   const dock = document.getElementById('parent-chat-dock');
-  if (dock) dock.style.display = (service === 'documents' || service === 'registration') ? 'none' : 'block';
+  if (dock) dock.style.display = ['student', 'lookup', 'documents', 'registration'].includes(service) ? 'none' : 'block';
 }
 
 function selectParentService(service) {
   if (service === 'register') service = 'registration';
-  service = ['home', 'lookup', 'documents', 'schedule', 'registration'].includes(service) ? service : 'home';
+  service = ['home', 'student', 'lookup', 'documents', 'schedule', 'registration'].includes(service) ? service : 'home';
   activateParentTab_(service);
   updateParentChatFormVisibility_(service);
   clearParentWorkspace_();
   resetChatState();
   const input = document.getElementById('chat-input');
   if (input) {
-    input.placeholder = service === 'lookup'
-      ? 'Nhập tên học sinh hoặc một phần họ tên...'
-      : service === 'schedule'
-        ? 'Hỏi nhanh về lịch học...'
-        : 'Nhập tên học sinh hoặc câu hỏi dành cho Trung tâm...';
+    input.placeholder = service === 'schedule'
+      ? 'Hỏi nhanh về lịch học...'
+      : 'Nhập tên học sinh hoặc câu hỏi dành cho Trung tâm...';
   }
   if (service === 'home') renderParentWelcome_();
-  else if (service === 'lookup') startParentLookup();
+  else if (service === 'student') openFamilyPortalFlow_('student');
+  else if (service === 'lookup') openFamilyPortalFlow_('parent');
   else if (service === 'documents') showPublicDocumentsPortal();
   else if (service === 'schedule') showScheduleChoices();
   else if (service === 'registration') showRegistrationGuide();
@@ -188,14 +220,189 @@ async function withTyping_(fn) {
 
 function startParentLookup() {
   ensureParentService_('lookup');
-  CHAT_STATE = { mode: 'lookup_name', candidate: null };
-  addChatBubble('Quý phụ huynh nhập tên hoặc một phần họ tên học sinh (ít nhất 2 ký tự). Hệ thống không phân biệt chữ hoa/thường và có dấu/không dấu.');
-  document.getElementById('chat-input')?.focus();
+  openFamilyPortalFlow_('parent');
+}
+
+async function openFamilyPortalFlow_(mode, forceLogin = false) {
+  const isStudent = mode === 'student';
+  const saved = forceLogin ? null : getSavedFamilySession_();
+  if (saved && saved.portal_token) {
+    setParentWorkspaceHtml_(`
+      <div class="portal-empty-state">
+        <i class="bi bi-shield-check" style="color:#0f766e;"></i>
+        <b>Đang tự động đăng nhập ${escapeHtml(saved.name || 'học sinh')} (${escapeHtml(saved.class_info || '')})...</b>
+        <div class="mini-note" style="margin-top:6px;">Đang đồng bộ dữ liệu học tập và kết quả kiểm tra mới nhất.</div>
+      </div>`);
+    try {
+      const r = await callAPI('publicRestoreFamilySession', {
+        portal_token: saved.portal_token,
+        mode: isStudent ? 'student' : 'parent',
+        school_year_start: currentSchoolYearStart()
+      }, 'POST');
+      const d = r?.data || {};
+      if (d.portal_token) saveFamilySession_(d.portal_token, isStudent ? d.student : d.parent_data);
+      if (isStudent) renderStudentPortalDashboard_(d);
+      else renderVerifiedParentCard(d.parent_data || d);
+      return;
+    } catch (_e) {
+      clearSavedFamilySession_();
+    }
+  }
+  await renderFamilyLoginCard_(isStudent ? 'student' : 'parent');
+}
+
+async function renderFamilyLoginCard_(mode) {
+  const isStudent = mode === 'student';
+  setParentWorkspaceHtml_(`
+    <div style="max-width:520px;margin:8px auto;padding:22px 20px;border:1px solid #dbeafe;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.05);">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+        <div style="width:46px;height:46px;border-radius:12px;background:${isStudent ? '#0f766e' : '#155ba4'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;">
+          <i class="bi ${isStudent ? 'bi-mortarboard-fill' : 'bi-person-vcard-fill'}"></i>
+        </div>
+        <div>
+          <h3 style="margin:0;font-size:18px;color:#072042;font-weight:800;">${isStudent ? 'Đăng nhập Cổng Học sinh & Ngân hàng đề' : 'Đăng nhập Tra cứu Phụ huynh'}</h3>
+          <div class="mini-note">Chọn lớp → Chọn họ tên → Nhập <b>4 số cuối SĐT phụ huynh</b></div>
+        </div>
+      </div>
+
+      <form onsubmit="submitFamilyLogin(event, '${isStudent ? 'student' : 'parent'}')" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="row" style="margin:0;">
+          <label for="fam-class-select" style="font-size:13px;font-weight:700;color:#1e293b;">1. Chọn Lớp</label>
+          <select id="fam-class-select" onchange="onFamilyClassChange()" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+            <option value="">Đang tải danh sách lớp...</option>
+          </select>
+        </div>
+        <div class="row" style="margin:0;">
+          <label for="fam-student-select" style="font-size:13px;font-weight:700;color:#1e293b;">2. Chọn Họ và tên học sinh</label>
+          <select id="fam-student-select" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+            <option value="">-- Vui lòng chọn lớp trước --</option>
+          </select>
+        </div>
+        <div class="row" style="margin:0;">
+          <label for="fam-pin-input" style="font-size:13px;font-weight:700;color:#1e293b;">3. Mã xác thực / Mật khẩu (4 số cuối SĐT phụ huynh)</label>
+          <input id="fam-pin-input" type="password" inputmode="numeric" maxlength="10" autocomplete="current-password" placeholder="Nhập 4 số cuối số điện thoại phụ huynh" required style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+          <div class="mini-note" style="margin-top:4px;">Có thể nhập 4 số cuối (hoặc đủ 10 số) SĐT đã đăng ký.</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;">
+          <input type="checkbox" id="fam-remember-cb" checked style="width:16px;height:16px;">
+          <span>Lưu đăng nhập trên thiết bị này (lần sau không cần nhập lại)</span>
+        </label>
+        <div id="fam-login-error" class="text-xs text-danger" style="display:none;font-weight:600;"></div>
+        <button type="submit" id="fam-login-btn" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;${isStudent ? 'background:#0f766e;border-color:#0f766e;' : ''}">
+          <i class="bi bi-box-arrow-in-right"></i> ${isStudent ? 'Vào Cổng Học sinh' : 'Xem hồ sơ học tập & học phí'}
+        </button>
+      </form>
+      <div class="mini-note" style="margin-top:12px;text-align:center;">
+        Chưa cập nhật SĐT hoặc cần hỗ trợ? Liên hệ Thầy Hải: <b>0972.466.347</b>
+      </div>
+    </div>`);
+
+  try {
+    const res = await callAPI('publicListClassesAndStudents', {}, 'GET');
+    const classes = Array.isArray(res?.data?.classes) ? res.data.classes : [];
+    const clsEl = document.getElementById('fam-class-select');
+    if (!clsEl) return;
+    if (!classes.length) {
+      clsEl.innerHTML = '<option value="">Chưa có lớp nào trong hệ thống</option>';
+      return;
+    }
+    clsEl.innerHTML = '<option value="">-- Chọn lớp của em --</option>' + classes.map(c =>
+      `<option value="${escapeHtml(c.code)}">${escapeHtml(c.code)}${c.count ? ` (${c.count} HS)` : ''}</option>`
+    ).join('');
+    const firstNonEmpty = classes.find(c => Number(c.count || 0) > 0) || classes[0];
+    if (firstNonEmpty) {
+      clsEl.value = firstNonEmpty.code;
+      await onFamilyClassChange();
+    }
+  } catch (err) {
+    const clsEl = document.getElementById('fam-class-select');
+    if (clsEl) clsEl.innerHTML = `<option value="">Lỗi tải lớp: ${escapeHtml(err.message || '')}</option>`;
+  }
+}
+
+async function onFamilyClassChange() {
+  const cls = document.getElementById('fam-class-select')?.value || '';
+  const stEl = document.getElementById('fam-student-select');
+  if (!stEl) return;
+  if (!cls) {
+    stEl.innerHTML = '<option value="">-- Vui lòng chọn lớp trước --</option>';
+    return;
+  }
+  stEl.innerHTML = '<option value="">Đang tải danh sách học sinh...</option>';
+  try {
+    const res = await callAPI('publicListClassesAndStudents', { class_code: cls }, 'GET');
+    const students = Array.isArray(res?.data?.students) ? res.data.students : [];
+    if (!students.length) {
+      stEl.innerHTML = `<option value="">Lớp ${escapeHtml(cls)} chưa có học sinh</option>`;
+      return;
+    }
+    stEl.innerHTML = '<option value="">-- Chọn họ tên học sinh --</option>' + students.map(s =>
+      `<option value="${escapeHtml(s.student_id)}">${escapeHtml(s.name)}</option>`
+    ).join('');
+  } catch (err) {
+    stEl.innerHTML = `<option value="">Lỗi tải danh sách: ${escapeHtml(err.message || '')}</option>`;
+  }
+}
+
+async function submitFamilyLogin(event, mode) {
+  if (event) event.preventDefault();
+  const isStudent = mode === 'student';
+  const studentId = document.getElementById('fam-student-select')?.value || '';
+  const pin = String(document.getElementById('fam-pin-input')?.value || '').trim();
+  const remember = Boolean(document.getElementById('fam-remember-cb')?.checked);
+  const errEl = document.getElementById('fam-login-error');
+  const btn = document.getElementById('fam-login-btn');
+
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (!studentId) {
+    if (errEl) { errEl.textContent = 'Vui lòng chọn Lớp và Họ tên học sinh.'; errEl.style.display = 'block'; }
+    return;
+  }
+  if (!pin) {
+    if (errEl) { errEl.textContent = 'Vui lòng nhập 4 số cuối SĐT phụ huynh.'; errEl.style.display = 'block'; }
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    const action = isStudent ? 'publicVerifyStudentPortal' : 'publicVerifyStudentPhone';
+    const r = await callAPI(action, {
+      student_id: studentId,
+      parent_phone: pin,
+      school_year_start: currentSchoolYearStart()
+    }, 'POST');
+    const d = r?.data || {};
+    const token = d.portal_token || d.student_portal_token || '';
+    if (remember && token) {
+      saveFamilySession_(token, isStudent ? d.student : d);
+    } else if (!remember) {
+      clearSavedFamilySession_();
+    }
+    if (isStudent) {
+      renderStudentPortalDashboard_(d);
+    } else {
+      renderVerifiedParentCard(d);
+    }
+  } catch (e) {
+    if (errEl) {
+      errEl.textContent = e?.message || 'Xác thực không thành công.';
+      errEl.style.display = 'block';
+    } else {
+      showError(e);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function logoutFamilyPortal(mode) {
+  clearSavedFamilySession_();
+  renderFamilyLoginCard_(mode === 'parent' ? 'parent' : 'student');
 }
 
 function chooseParentCandidate(studentId, name, classInfo, maskedPhone) {
   CHAT_STATE = { mode: 'lookup_phone', candidate: { student_id: studentId, name, class_info: classInfo, masked_phone: maskedPhone } };
-  addChatBubble(`Đã chọn ${name} (${classInfo})${maskedPhone ? ` · SĐT hồ sơ: ${maskedPhone}` : ''}. Quý phụ huynh vui lòng nhập đủ 10 số điện thoại đã đăng ký để xác nhận.`);
+  addChatBubble(`Đã chọn ${name} (${classInfo}). Vui lòng nhập 4 số cuối SĐT phụ huynh đã đăng ký để xác nhận.`);
   document.getElementById('chat-input')?.focus();
 }
 
@@ -236,10 +443,152 @@ async function handleParentPhone(phone) {
       parent_phone: phone,
       school_year_start: currentSchoolYearStart()
     }, 'POST'));
-    renderVerifiedParentCard(r.data || {});
+    const d = r.data || {};
+    if (d.portal_token) saveFamilySession_(d.portal_token, d);
+    renderVerifiedParentCard(d);
     resetChatState();
   } catch (e) {
     addChatBubble(escapeHtml(e.message || 'Số điện thoại không khớp.'), 'bot', true);
+  }
+}
+
+function renderOnlineExamSectionHtml_(online, isStudentMode) {
+  if (!online || online.configured === false) {
+    return `<div class="student-report-section"><div class="student-section-title"><i class="bi bi-journal-check"></i> Kết quả Kiểm tra Trực tuyến (anphuckiemtra.vercel.app)</div><div class="mini-note">Hệ thống kiểm tra trực tuyến chưa bật kết nối API từ Quản trị. Sau khi giáo viên nhập khóa kết nối, toàn bộ bài giao &amp; kết quả sẽ hiển thị tại đây.</div></div>`;
+  }
+  if (online.available === false) {
+    return `<div class="student-report-section"><div class="student-section-title"><i class="bi bi-journal-check"></i> Kết quả Kiểm tra Trực tuyến</div><div class="mini-note" style="color:#b45309;">Tạm chưa đồng bộ được từ anphuckiemtra: ${escapeHtml(online.error || 'Vui lòng thử làm mới lại sau.')}</div></div>`;
+  }
+
+  const st = online.stats || {};
+  const rankObj = online.classRank || {};
+  const rankText = rankObj.rank && !rankObj.insufficientData
+    ? `Hạng ${rankObj.rank}/${rankObj.totalRanked}`
+    : 'Chưa đủ dữ liệu';
+  const progressText = st.progressPercent !== null && st.progressPercent !== undefined ? `${st.progressPercent}%` : '--';
+  const avgOnlineText = st.averageScore10 !== null && st.averageScore10 !== undefined ? `${st.averageScore10}/10` : '--';
+
+  const pendingList = [...(online.overdueAssigned || []), ...(online.pendingAssigned || [])];
+  const pendingHtml = pendingList.length
+    ? pendingList.map(ex => {
+        const dueStr = ex.dueAt ? new Date(ex.dueAt).toLocaleString('vi-VN') : 'Không giới hạn';
+        const badge = ex.isOverdue
+          ? '<span class="badge badge-danger" style="background:#fee2e2;color:#b91c1c;">Quá hạn</span>'
+          : '<span class="badge badge-warn">Cần làm</span>';
+        const btnHtml = isStudentMode
+          ? `<button type="button" class="btn btn-sm btn-primary" onclick="launchStudentAssignedExam('${escapeJsSingle(ex.examId)}')">Làm bài ngay ↗</button>`
+          : '';
+        return `<div class="tuition-item" style="align-items:center;gap:8px;"><div><b>${escapeHtml(ex.title)}</b> ${badge}<div class="mini-note">${escapeHtml(ex.examCode || '')} • ${ex.durationMinutes || 60} phút • Hạn: ${escapeHtml(dueStr)}</div></div>${btnHtml}</div>`;
+      }).join('')
+    : '<div class="mini-note" style="color:#047857;"><i class="bi bi-check-circle-fill"></i> Không còn bài được giao nào chưa hoàn thành.</div>';
+
+  const attempts = Array.isArray(online.completedAttempts) ? online.completedAttempts : [];
+  const attemptsHtml = attempts.length
+    ? `<div class="table-responsive"><table style="min-width:460px;"><thead><tr><th>Đề kiểm tra</th><th>Lần</th><th>Điểm (thang 10)</th><th>Nộp lúc</th></tr></thead><tbody>${attempts.slice(0, 15).map(a => {
+        const dt = a.submittedAt ? new Date(a.submittedAt).toLocaleString('vi-VN') : '--';
+        return `<tr><td><b>${escapeHtml(a.examTitle || a.examCode || '')}</b></td><td>Lần ${Number(a.attemptNumber || 1)}</td><td><span class="score-chip ${Number(a.scaled10) >= 8 ? 'score-high' : Number(a.scaled10) >= 6.5 ? 'score-mid' : 'score-low'}">${escapeHtml(a.scaled10)}</span></td><td class="mini-note">${escapeHtml(dt)}</td></tr>`;
+      }).join('')}</tbody></table></div>`
+    : '<div class="mini-note">Chưa có bài kiểm tra trực tuyến nào được công bố điểm.</div>';
+
+  return `
+    <div class="student-report-section">
+      <div class="student-section-title"><i class="bi bi-journal-check"></i> Ngân hàng đề trực tuyến (anphuckiemtra.vercel.app)</div>
+      <div class="student-mini-stats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:12px;">
+        <div class="student-mini-stat blue"><span>Bài đã làm</span><strong>${Number(st.totalCompletedAttempts || 0)}</strong></div>
+        <div class="student-mini-stat warn"><span>Chưa làm / Quá hạn</span><strong>${Number(st.pendingAssignedCount || 0) + Number(st.overdueCount || 0)}${Number(st.overdueCount || 0) > 0 ? ` (${st.overdueCount} quá hạn)` : ''}</strong></div>
+        <div class="student-mini-stat violet"><span>Tiến độ • Điểm TB</span><strong>${escapeHtml(progressText)} • ${escapeHtml(avgOnlineText)}</strong></div>
+        <div class="student-mini-stat blue"><span>Xếp hạng trong lớp</span><strong>${escapeHtml(rankText)}</strong></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:6px;">Bài được giao (${Number(st.assignedTotal || 0)} bài):</div>
+        ${pendingHtml}
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:6px;">Lịch sử bài đã làm (điểm đã công bố):</div>
+        ${attemptsHtml}
+      </div>
+    </div>`;
+}
+
+function renderStudentPortalDashboard_(d) {
+  STUDENT_PORTAL_DATA = d || {};
+  const s = d.student || {};
+  const online = d.online_exams || {};
+  const portalUrl = safeUrl(d.sso_launch_url || d.portal_url || online.portal_url || 'https://anphuckiemtra.vercel.app');
+  const geomUrl = window.ANPHUC_CONFIG?.SMART_GEOMETRY_URL || './smart-hinh-hoc/';
+  const statusBadges = [
+    isStudentPaused(s) ? '<span class="badge badge-warn" style="margin-left:6px;">Nghỉ tạm thời</span>' : '',
+    isStudentFeeExempt(s) ? '<span class="badge badge-muted" style="margin-left:6px;">Miễn học phí</span>' : ''
+  ].filter(Boolean).join('');
+
+  setParentWorkspaceHtml_(`
+    <div class="student-report-card">
+      <div class="student-report-head" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <h3><i class="bi bi-mortarboard-fill" style="color:#0f766e;"></i> ${escapeHtml(s.name || 'Học sinh')}${statusBadges}</h3>
+          <div class="student-report-meta">Lớp: <b>${escapeHtml(s.exam_class_code || s.class_info || '')}</b> • Tài khoản liên kết tự động với Ngân hàng đề</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="refreshStudentPortalSummary_()"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="selectParentService('lookup')"><i class="bi bi-person-vcard"></i> Cổng Phụ huynh</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="logoutFamilyPortal('student')"><i class="bi bi-box-arrow-right"></i> Đổi học sinh</button>
+        </div>
+      </div>
+
+      <div class="student-report-section" style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a class="btn btn-primary" href="${portalUrl}" target="_blank" rel="noopener" style="background:#0f766e;border-color:#0f766e;">
+          <i class="bi bi-journal-arrow-up"></i> Vào Ngân hàng đề chính thức (anphuckiemtra) ↗
+        </a>
+        <a class="btn btn-outline" href="${escapeHtml(geomUrl)}"><i class="bi bi-compass"></i> Smart Hình Học V3</a>
+        <button type="button" class="btn btn-outline" onclick="selectParentService('documents')"><i class="bi bi-folder2-open"></i> Thư viện Tài liệu Drive</button>
+      </div>
+
+      ${renderOnlineExamSectionHtml_(online, true)}
+    </div>`);
+}
+
+async function refreshStudentPortalSummary_() {
+  const saved = getSavedFamilySession_();
+  const token = (STUDENT_PORTAL_DATA && (STUDENT_PORTAL_DATA.portal_token || STUDENT_PORTAL_DATA.student_portal_token)) || (saved && saved.portal_token);
+  if (!token) {
+    renderFamilyLoginCard_('student');
+    return;
+  }
+  loading(true);
+  try {
+    const r = await callAPI('publicRefreshStudentPortalSummary', { student_portal_token: token }, 'POST');
+    const d = r?.data || {};
+    STUDENT_PORTAL_DATA = Object.assign({}, STUDENT_PORTAL_DATA || {}, {
+      online_exams: d.online_exams || {},
+      sso_launch_url: d.sso_launch_url || STUDENT_PORTAL_DATA?.sso_launch_url
+    });
+    renderStudentPortalDashboard_(STUDENT_PORTAL_DATA);
+    showToast('Đã làm mới kết quả kiểm tra!');
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function launchStudentAssignedExam(examId) {
+  const saved = getSavedFamilySession_();
+  const token = (STUDENT_PORTAL_DATA && (STUDENT_PORTAL_DATA.portal_token || STUDENT_PORTAL_DATA.student_portal_token)) || (saved && saved.portal_token);
+  if (!token) {
+    showToast('Phiên Cổng Học sinh đã hết hạn. Vui lòng đăng nhập lại.', 'warning');
+    renderFamilyLoginCard_('student');
+    return;
+  }
+  loading(true);
+  try {
+    const r = await callAPI('publicGetStudentExamLaunch', { student_portal_token: token, exam_id: examId }, 'POST');
+    const url = r?.data?.launch_url;
+    if (!url) throw new Error('Không tạo được liên kết vào phòng thi.');
+    window.open(url, '_blank', 'noopener');
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
   }
 }
 
@@ -278,14 +627,24 @@ function renderVerifiedParentCard(s) {
     isStudentFeeExempt(s) ? '<span class="badge badge-muted" style="margin-left:6px;">Miễn học phí</span>' : ''
   ].filter(Boolean).join('');
 
+  const onlineExamHtml = renderOnlineExamSectionHtml_(s.online_exams, false);
+
   const html = `<div class="student-report-card">
-    <div class="student-report-head"><div><h3>${escapeHtml(s.name || 'Học sinh')}${statusBadges}</h3><div class="student-report-meta">Ngày nhập học: ${escapeHtml(formatDateVN(s.enrollment_date || ''))} · Năm học ${escapeHtml(s.school_year || '')}</div></div><span class="student-class-badge">${escapeHtml(s.class_info || '')}</span></div>
+    <div class="student-report-head" style="flex-wrap:wrap;gap:10px;">
+      <div><h3>${escapeHtml(s.name || 'Học sinh')}${statusBadges}</h3><div class="student-report-meta">Ngày nhập học: ${escapeHtml(formatDateVN(s.enrollment_date || ''))} · Năm học ${escapeHtml(s.school_year || '')} · <span class="student-class-badge">${escapeHtml(s.class_info || '')}</span></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-outline" onclick="openFamilyPortalFlow_('parent', false)"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="selectParentService('student')"><i class="bi bi-mortarboard"></i> Cổng Học sinh</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="logoutFamilyPortal('parent')"><i class="bi bi-box-arrow-right"></i> Đổi HS</button>
+      </div>
+    </div>
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-calendar-week"></i> Lịch học hiện tại</div>${scheduleHtml}</div>
-    <div class="student-report-section"><div class="student-mini-stats"><div class="student-mini-stat blue"><span>Tổng số buổi</span><strong>${Number(att.total_sessions || 0)}</strong></div><div class="student-mini-stat warn"><span>Số buổi vắng</span><strong>${Number(att.total_absent || 0)}</strong></div><div class="student-mini-stat violet"><span>${avg !== null ? 'Điểm trung bình' : 'Điểm mới nhất'}</span><strong>${escapeHtml(scoreMetric)}</strong></div></div></div>
-    <div class="student-report-section"><div class="student-section-title"><i class="bi bi-graph-up-arrow"></i> Bảng điểm &amp; Nhận xét</div><div class="table-responsive"><table style="min-width:460px;"><thead><tr><th>Ngày</th><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
+    <div class="student-report-section"><div class="student-mini-stats"><div class="student-mini-stat blue"><span>Tổng số buổi</span><strong>${Number(att.total_sessions || 0)}</strong></div><div class="student-mini-stat warn"><span>Số buổi vắng</span><strong>${Number(att.total_absent || 0)}</strong></div><div class="student-mini-stat violet"><span>${avg !== null ? 'Điểm trung bình lớp' : 'Điểm mới nhất'}</span><strong>${escapeHtml(scoreMetric)}</strong></div></div></div>
+    ${onlineExamHtml}
+    <div class="student-report-section"><div class="student-section-title"><i class="bi bi-graph-up-arrow"></i> Bảng điểm giáo viên nhập (Score Studio)</div><div class="table-responsive"><table style="min-width:460px;"><thead><tr><th>Ngày</th><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
     <div class="student-report-section"><div class="student-section-title"><i class="bi bi-wallet2"></i> Lịch sử đóng học phí &amp; Công nợ</div><div class="tuition-grid"><div class="tuition-panel tuition-paid"><h4><i class="bi bi-check-circle-fill"></i> Lịch sử đã đóng (${paid.length})</h4>${paidHtml}</div><div class="tuition-panel tuition-unpaid"><h4><i class="bi bi-bell"></i> Chưa đóng (${unpaid.length})</h4>${unpaidHtml}</div></div></div>
   </div>`;
-  addChatBubble(html, 'bot', true);
+  setParentWorkspaceHtml_(html);
 }
 
 // ==========================================================================

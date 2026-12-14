@@ -135,6 +135,8 @@ async function changeTab(tabId, btnEl) {
     await loadAttendanceClass();
   } else if (tabId === 'ds') {
     if (typeof loadScoreClass === 'function') await loadScoreClass();
+  } else if (tabId === 'ex') {
+    await loadExamIntegrationTab(false);
   } else if (tabId === 'hp') {
     await Promise.all([loadTuitionStatus(), loadTuitionAutoStatus(), loadTuitionHistory()]);
   } else if (tabId === 'lib') {
@@ -1340,12 +1342,144 @@ async function sendZaloTest() {
 }
 
 async function runSetupSystemV50() {
-  if (!confirm('Khởi tạo/kiểm tra cấu trúc Google Sheets & thư mục Drive cho AN PHÚC V5.0? Thao tác an toàn, không ghi đè dữ liệu hiện có.')) return;
+  if (!confirm('Khởi tạo/kiểm tra cấu trúc Google Sheets & kết nối V5.1? Thao tác an toàn, không ghi đè dữ liệu hiện có.')) return;
   loading(true);
   try {
-    const res = await callAPI('setupSystemV50', {}, 'POST');
+    const res = await callAPI('setupSystemV51', {}, 'POST');
     const d = res?.data || {};
-    showToast(`Khởi tạo V5.0 hoàn tất! Đã kiểm tra ${Array.isArray(d.sheets) ? d.sheets.length : ''} sheets.`);
+    showToast(d.message || 'Khởi tạo hệ thống V5.1 hoàn tất!');
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+/* ==================== V5.1: KET NOI NGAN HANG DE anphuckiemtra.vercel.app ==================== */
+
+async function loadExamIntegrationTab(forceRefresh = false) {
+  const statusEl = document.getElementById('ex-conn-status');
+  const kpiEl = document.getElementById('ex-overview-kpis');
+  const logsEl = document.getElementById('ex-logs-box');
+  const tbody = document.getElementById('ex-recent-body');
+
+  if (statusEl) statusEl.innerHTML = '<span class="text-muted">Đang tải cấu hình kết nối...</span>';
+  if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Đang tải dữ liệu từ anphuckiemtra...</td></tr>';
+
+  try {
+    const [cfgRes, ovRes] = await Promise.all([
+      callAPI('getExamIntegrationConfig', {}, 'GET'),
+      callAPI('getAdminOnlineExamOverview', { refresh: forceRefresh ? '1' : '0' }, 'GET')
+    ]);
+
+    const cfg = cfgRes?.data || {};
+    const ov = ovRes?.data || {};
+
+    const urlInp = document.getElementById('ex-portal-url');
+    if (urlInp && !urlInp.value) urlInp.value = cfg.portal_url || 'https://anphuckiemtra.vercel.app';
+
+    if (statusEl) {
+      statusEl.innerHTML = cfg.configured
+        ? `<span class="badge badge-success">Đã gắn khóa kết nối (${escapeHtml(cfg.key_masked || '******')})</span>`
+        : '<span class="badge badge-warning">Chưa cấu hình INTEGRATION_API_KEY</span> <span class="text-xs text-muted">Hãy nhập cùng khóa đã cài trên Vercel anphuckiemtra rồi bấm Lưu.</span>';
+    }
+
+    if (logsEl) {
+      const logs = Array.isArray(cfg.recent_logs) ? cfg.recent_logs : [];
+      logsEl.innerHTML = !logs.length
+        ? '<div class="text-xs text-muted">Chưa có nhật ký đồng bộ.</div>'
+        : logs.slice(0, 12).map(l => `
+          <div class="text-xs py-1 border-b">
+            <strong>${escapeHtml(l.timestamp)}</strong> • <span class="${l.status === 'ERROR' ? 'text-danger' : 'text-success'}">${escapeHtml(l.status)}</span> • ${escapeHtml(l.action)} ${l.detail ? `— ${escapeHtml(l.detail)}` : ''}
+          </div>`).join('');
+    }
+
+    const sum = ov.summary || {};
+    if (kpiEl) {
+      kpiEl.innerHTML = ov.configured
+        ? `<span>Đề công bố: <strong>${sum.publishedExams ?? 0}</strong></span>
+           <span>Bài đang giao: <strong>${sum.activeAssignments ?? 0}</strong></span>
+           <span>HS đã liên kết: <strong>${sum.linkedStudents ?? 0}</strong></span>
+           <span>Lượt đã nộp: <strong>${sum.submittedAttempts ?? 0}</strong></span>`
+        : '<span class="text-xs text-muted">Nhập khóa kết nối để xem thống kê trực tuyến từ anphuckiemtra.vercel.app.</span>';
+    }
+
+    if (tbody) {
+      const items = Array.isArray(ov.items) ? ov.items : [];
+      if (!ov.configured) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa gắn khóa INTEGRATION_API_KEY.</td></tr>';
+      } else if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có bài làm nào được công bố điểm trên anphuckiemtra.</td></tr>';
+      } else {
+        tbody.innerHTML = items.map((it, idx) => `
+          <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td><strong>${escapeHtml(it.studentName || it.studentCode)}</strong></td>
+            <td><span class="badge badge-primary">${escapeHtml(it.className || '—')}</span></td>
+            <td>${escapeHtml(it.examTitle || it.examCode)}</td>
+            <td>Lần ${Number(it.attemptNumber || 1)}</td>
+            <td><strong class="${Number(it.scaled10) >= 8 ? 'text-success' : Number(it.scaled10) <= 5 ? 'text-danger' : ''}">${escapeHtml(it.scaled10)}</strong></td>
+            <td class="text-xs text-muted">${escapeHtml(it.submittedAt ? new Date(it.submittedAt).toLocaleString('vi-VN') : '—')}</td>
+          </tr>`).join('');
+      }
+    }
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = `<span class="text-danger">${escapeHtml(err.message)}</span>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function saveExamIntegrationSettings() {
+  const portalUrl = String(document.getElementById('ex-portal-url')?.value || 'https://anphuckiemtra.vercel.app').trim();
+  const apiKey = String(document.getElementById('ex-api-key')?.value || '').trim();
+  loading(true);
+  try {
+    await callAPI('saveExamIntegrationConfig', { portal_url: portalUrl, api_key: apiKey }, 'POST');
+    if (document.getElementById('ex-api-key')) document.getElementById('ex-api-key').value = '';
+    showToast('Đã lưu cấu hình kết nối Ngân hàng đề anphuckiemtra!');
+    await loadExamIntegrationTab(true);
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function testExamIntegration() {
+  loading(true);
+  try {
+    const res = await callAPI('testExamIntegrationConnection', {}, 'GET');
+    const d = res?.data || {};
+    showToast(`Kết nối thành công! Đề công bố: ${d.publishedExamsCount ?? 0}, Đã giao: ${d.activeAssignmentsCount ?? 0}, HS liên kết: ${d.linkedStudentsCount ?? 0}`);
+    await loadExamIntegrationTab(true);
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function syncAllStudentsToExamBank() {
+  if (!confirm('Đồng bộ danh sách học sinh đang học (kèm mã nội bộ & 4 số cuối SĐT làm PIN) sang hệ thống anphuckiemtra.vercel.app? Lịch sử bài làm cũ được giữ nguyên.')) return;
+  loading(true);
+  try {
+    const res = await callAPI('syncStudentsToExamPortal', {}, 'POST');
+    const d = res?.data || {};
+    showToast(`Đã đồng bộ ${d.synced ?? 0} học sinh (Mới: ${d.created ?? 0}, Cập nhật: ${d.updated ?? 0}).`);
+    await loadExamIntegrationTab(true);
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function refreshExamScoreCache() {
+  loading(true);
+  try {
+    await callAPI('clearExamIntegrationCache', {}, 'POST');
+    showToast('Đã làm mới bộ nhớ đệm kết quả kiểm tra!');
+    await loadExamIntegrationTab(true);
   } catch (err) {
     showError(err);
   } finally {
