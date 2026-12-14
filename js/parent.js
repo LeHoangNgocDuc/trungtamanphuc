@@ -10,6 +10,7 @@ const FAMILY_SESSION_KEY = 'ap_family_session_v51';
 let PUBLIC_BOOTSTRAP = null;
 let PUBLIC_BOOTSTRAP_PROMISE = null;
 let STUDENT_PORTAL_DATA = null;
+let FAMILY_CLASS_STUDENTS = [];
 
 let PUBLIC_DOCS_CACHE = null;
 let PUBLIC_DOCS_STATE = { grade: '', category: '', term: '' };
@@ -273,10 +274,11 @@ async function renderFamilyLoginCard_(mode) {
           </select>
         </div>
         <div class="row" style="margin:0;">
-          <label for="fam-student-select" style="font-size:13px;font-weight:700;color:#1e293b;">2. Chọn Họ và tên học sinh</label>
-          <select id="fam-student-select" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
-            <option value="">-- Vui lòng chọn lớp trước --</option>
-          </select>
+          <label for="fam-student-name-input" style="font-size:13px;font-weight:700;color:#1e293b;">2. Nhập Tên học sinh (có dấu hoặc không dấu)</label>
+          <input id="fam-student-name-input" type="text" autocomplete="off" placeholder="Đang tải danh sách lớp..." oninput="onFamilyStudentNameInput()" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;">
+          <input type="hidden" id="fam-student-id-selected">
+          <div id="fam-student-picked-hint" class="mini-note" style="margin-top:4px;color:#047857;font-weight:600;display:none;"></div>
+          <div id="fam-student-suggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
         </div>
         <div class="row" style="margin:0;">
           <label for="fam-pin-input" style="font-size:13px;font-weight:700;color:#1e293b;">3. Mã xác thực / Mật khẩu (4 số cuối SĐT phụ huynh)</label>
@@ -322,32 +324,116 @@ async function renderFamilyLoginCard_(mode) {
 
 async function onFamilyClassChange() {
   const cls = document.getElementById('fam-class-select')?.value || '';
-  const stEl = document.getElementById('fam-student-select');
-  if (!stEl) return;
+  const nameEl = document.getElementById('fam-student-name-input');
+  const idEl = document.getElementById('fam-student-id-selected');
+  const hintEl = document.getElementById('fam-student-picked-hint');
+  const sugEl = document.getElementById('fam-student-suggestions');
+
+  FAMILY_CLASS_STUDENTS = [];
+  if (idEl) idEl.value = '';
+  if (nameEl) { nameEl.value = ''; nameEl.disabled = !cls; }
+  if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  if (sugEl) sugEl.innerHTML = '';
+
   if (!cls) {
-    stEl.innerHTML = '<option value="">-- Vui lòng chọn lớp trước --</option>';
+    if (nameEl) nameEl.placeholder = 'Vui lòng chọn lớp trước...';
     return;
   }
-  stEl.innerHTML = '<option value="">Đang tải danh sách học sinh...</option>';
+  if (nameEl) nameEl.placeholder = 'Đang tải danh sách lớp...';
   try {
     const res = await callAPI('publicListClassesAndStudents', { class_code: cls }, 'GET');
     const students = Array.isArray(res?.data?.students) ? res.data.students : [];
-    if (!students.length) {
-      stEl.innerHTML = `<option value="">Lớp ${escapeHtml(cls)} chưa có học sinh</option>`;
-      return;
+    FAMILY_CLASS_STUDENTS = students;
+    if (nameEl) {
+      nameEl.placeholder = students.length
+        ? 'Nhập họ tên hoặc tên (có dấu / không dấu, VD: Gia Han)...'
+        : `Lớp ${cls} chưa có học sinh`;
     }
-    stEl.innerHTML = '<option value="">-- Chọn họ tên học sinh --</option>' + students.map(s =>
-      `<option value="${escapeHtml(s.student_id)}">${escapeHtml(s.name)}</option>`
-    ).join('');
   } catch (err) {
-    stEl.innerHTML = `<option value="">Lỗi tải danh sách: ${escapeHtml(err.message || '')}</option>`;
+    if (nameEl) nameEl.placeholder = `Lỗi tải lớp: ${err.message || ''}`;
   }
+}
+
+function findMatchingClassStudents_(rawQuery) {
+  const q = normalizeChatText(rawQuery);
+  if (!q) return [];
+  const compactQ = q.replace(/\s+/g, '');
+  const qTokens = q.split(' ').filter(Boolean);
+  const scored = [];
+  for (const s of FAMILY_CLASS_STUDENTS) {
+    const full = normalizeChatText(s.name || '');
+    if (!full) continue;
+    let score = -1;
+    if (full === q) score = 1000;
+    else if (full.endsWith(' ' + q)) score = 900;
+    else if (full.startsWith(q)) score = 860;
+    else if (full.includes(q)) score = 820;
+    else if (compactQ.length >= 2 && full.replace(/\s+/g, '').includes(compactQ)) score = 780;
+    else {
+      const fullTokens = full.split(' ').filter(Boolean);
+      if (qTokens.length && qTokens.every(t => fullTokens.some(p => p === t || p.startsWith(t) || p.includes(t)))) {
+        score = 750;
+      }
+    }
+    if (score >= 0) scored.push({ student: s, score });
+  }
+  scored.sort((a, b) => (b.score - a.score) || compareVietnameseName(a.student, b.student));
+  return scored.map(x => x.student);
+}
+
+function pickFamilyStudent_(studentId, name) {
+  const idEl = document.getElementById('fam-student-id-selected');
+  const nameEl = document.getElementById('fam-student-name-input');
+  const hintEl = document.getElementById('fam-student-picked-hint');
+  const sugEl = document.getElementById('fam-student-suggestions');
+  if (idEl) idEl.value = studentId || '';
+  if (nameEl) nameEl.value = name || '';
+  if (hintEl) {
+    hintEl.textContent = `✓ Đã chọn: ${name}`;
+    hintEl.style.display = 'block';
+  }
+  if (sugEl) sugEl.innerHTML = '';
+  document.getElementById('fam-pin-input')?.focus();
+}
+
+function onFamilyStudentNameInput() {
+  const val = document.getElementById('fam-student-name-input')?.value || '';
+  const idEl = document.getElementById('fam-student-id-selected');
+  const hintEl = document.getElementById('fam-student-picked-hint');
+  const sugEl = document.getElementById('fam-student-suggestions');
+  if (idEl) idEl.value = '';
+  if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
+  if (!sugEl) return;
+
+  const q = normalizeChatText(val);
+  if (!q) {
+    sugEl.innerHTML = '';
+    return;
+  }
+  const matches = findMatchingClassStudents_(val);
+  if (!matches.length) {
+    sugEl.innerHTML = '<span class="text-xs text-muted">Không thấy tên khớp trong lớp này — thử gõ ngắn gọn hơn.</span>';
+    return;
+  }
+  const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
+  if (matches.length === 1 || exactFull.length === 1) {
+    const target = exactFull.length === 1 ? exactFull[0] : matches[0];
+    if (idEl) idEl.value = target.student_id;
+    if (hintEl) {
+      hintEl.textContent = `✓ Khớp: ${target.name}`;
+      hintEl.style.display = 'block';
+    }
+  }
+  sugEl.innerHTML = matches.slice(0, 8).map(m =>
+    `<button type="button" class="btn btn-xs btn-outline" style="font-size:12px;padding:4px 9px;" onclick="pickFamilyStudent_('${escapeJsSingle(m.student_id)}','${escapeJsSingle(m.name)}')">${escapeHtml(m.name)}</button>`
+  ).join('');
 }
 
 async function submitFamilyLogin(event, mode) {
   if (event) event.preventDefault();
   const isStudent = mode === 'student';
-  const studentId = document.getElementById('fam-student-select')?.value || '';
+  let studentId = document.getElementById('fam-student-id-selected')?.value || '';
+  const typedName = String(document.getElementById('fam-student-name-input')?.value || '').trim();
   const pin = String(document.getElementById('fam-pin-input')?.value || '').trim();
   const remember = Boolean(document.getElementById('fam-remember-cb')?.checked);
   const errEl = document.getElementById('fam-login-error');
@@ -355,8 +441,32 @@ async function submitFamilyLogin(event, mode) {
 
   if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
   if (!studentId) {
-    if (errEl) { errEl.textContent = 'Vui lòng chọn Lớp và Họ tên học sinh.'; errEl.style.display = 'block'; }
-    return;
+    const matches = findMatchingClassStudents_(typedName);
+    const q = normalizeChatText(typedName);
+    const exactFull = matches.filter(m => normalizeChatText(m.name) === q);
+    if (matches.length === 1) {
+      studentId = matches[0].student_id;
+    } else if (exactFull.length === 1) {
+      studentId = exactFull[0].student_id;
+    } else if (matches.length > 1) {
+      const sugEl = document.getElementById('fam-student-suggestions');
+      if (sugEl) {
+        sugEl.innerHTML = matches.slice(0, 8).map(m =>
+          `<button type="button" class="btn btn-xs btn-outline" style="font-size:12px;padding:4px 9px;" onclick="pickFamilyStudent_('${escapeJsSingle(m.student_id)}','${escapeJsSingle(m.name)}')">${escapeHtml(m.name)}</button>`
+        ).join('');
+      }
+      if (errEl) {
+        errEl.textContent = 'Có nhiều học sinh trùng tên trong lớp, vui lòng bấm chọn đúng họ tên đầy đủ ở trên.';
+        errEl.style.display = 'block';
+      }
+      return;
+    } else {
+      if (errEl) {
+        errEl.textContent = 'Không tìm thấy học sinh khớp trong lớp này. Hãy kiểm tra lại Lớp hoặc gõ tên (có dấu/không dấu đều được).';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
   }
   if (!pin) {
     if (errEl) { errEl.textContent = 'Vui lòng nhập 4 số cuối SĐT phụ huynh.'; errEl.style.display = 'block'; }
