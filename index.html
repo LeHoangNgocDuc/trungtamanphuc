@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/styles/tokens.css?v=5.3.1">
-  <link rel="stylesheet" href="/styles/app.css?v=5.3.1">
+  <link rel="stylesheet" href="/styles/tokens.css?v=5.3.2">
+  <link rel="stylesheet" href="/styles/app.css?v=5.3.2">
 </head>
 <body>
   <div id="v5-config-banner" class="config-banner" style="display:none;"></div>
@@ -451,6 +451,7 @@
         </select>
         <input type="text" id="hp-search-term" placeholder="Hoặc tìm tên / SĐT (≥ 2 ký tự)..." style="flex:1;min-width:190px;">
         <button type="button" class="btn btn-primary" onclick="loadTuitionStatus()"><i class="bi bi-search"></i> Tải bảng phí</button>
+        <button type="button" class="btn btn-outline" onclick="syncStagingTuitionFromProdAdmin()" title="Bổ sung dữ liệu học phí &amp; lịch học còn thiếu từ Sheet chính (chỉ đọc Sheet chính)"><i class="bi bi-cloud-download"></i> Đồng bộ từ Sheet chính</button>
         <button type="button" class="btn btn-warning" onclick="sendBulkTuitionZalo()"><i class="bi bi-megaphone"></i> Nhắc phí hàng loạt</button>
       </div>
       <div id="hp-summary-bar" class="flex flex-wrap gap-3 text-sm" style="margin-bottom:12px;"></div>
@@ -474,7 +475,8 @@
               <option value="TM">Tiền mặt (TM)</option>
               <option value="CK">Chuyển khoản (CK)</option>
             </select>
-            <button type="button" class="btn btn-sm btn-outline" onclick="refreshDataFromSheet()"><i class="bi bi-arrow-repeat"></i> Đồng bộ từ Sheet</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="syncStagingTuitionFromProdAdmin()"><i class="bi bi-cloud-download"></i> Đồng bộ từ Sheet chính</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="refreshDataFromSheet()"><i class="bi bi-arrow-repeat"></i> Làm mới Cache</button>
             <button type="button" class="btn btn-sm btn-outline" onclick="loadTuitionHistory()"><i class="bi bi-arrow-clockwise"></i> Tải lịch sử</button>
             <button type="button" class="btn btn-sm btn-success" onclick="exportTuitionHistoryExcel()"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</button>
           </div>
@@ -810,24 +812,34 @@
 
     <section id="tab-zalo" class="panel">
       <div class="sub-card" style="margin-top:0;">
-        <h3 style="font-size:16px;margin-bottom:12px;"><i class="bi bi-chat-dots-fill"></i> Zalo Gateway, Hàng đợi &amp; Kiểm thử gửi tin</h3>
+        <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
+          <h3 style="font-size:16px;margin:0;"><i class="bi bi-chat-dots-fill"></i> Zalo Gateway, Hàng đợi &amp; Kiểm thử gửi tin</h3>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline" onclick="checkZaloDiagnosticsNow()"><i class="bi bi-activity"></i> Kiểm tra kết nối Gateway</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="openUnreachableZaloModal()"><i class="bi bi-exclamation-triangle"></i> HS lỗi / thiếu SĐT Zalo</button>
+          </div>
+        </div>
         <div id="zalo-queue-box" style="margin-bottom:10px;"></div>
         <div id="zalo-diag-summary" class="text-xs text-muted" style="margin-bottom:12px;"></div>
-        <div class="row"><label for="zalo-gateway-url-admin">URL Zalo Gateway (HTTPS ngrok/cloudflared)</label><input type="url" id="zalo-gateway-url-admin" placeholder="https://xxxx.ngrok-free.app"></div>
+        <div class="row"><label for="zalo-gateway-url-admin">URL Zalo Gateway (HTTPS ngrok — chạy khoi_dong.bat)</label><input type="url" id="zalo-gateway-url-admin" placeholder="https://pummel-crumb-ferret.ngrok-free.dev"></div>
         <div class="row">
           <label for="zalo-auth-mode-admin">Chế độ xác thực Gateway</label>
           <select id="zalo-auth-mode-admin">
-            <option value="strict">strict — Bắt buộc API Key/HMAC chuẩn V4.29+</option>
-            <option value="simple">simple — Tương thích Gateway Flask đơn giản</option>
+            <option value="simple">simple — Khuyên dùng cho api_zalo.py / zalo_server.py (ngrok)</option>
+            <option value="strict">strict — Bắt buộc API Key + /auth-check (V4.29+)</option>
           </select>
         </div>
-        <div class="flex flex-wrap gap-2" style="margin-bottom:12px;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="saveZaloGatewayConfigAdmin()">Lưu Zalo Gateway</button>
-          <button type="button" class="btn btn-success btn-sm" onclick="flushZaloQueue()">Chạy hàng đợi ngay</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="row"><label for="zalo-test-phone-config">SĐT quản trị nhận tin kiểm thử (ZALO_TEST_RECIPIENT_PHONE)</label><input type="text" id="zalo-test-phone-config" placeholder="VD: 0972466347"></div>
+          <div class="row"><label for="zalo-api-key-admin">API Key Gateway (chỉ cần nếu dùng chế độ strict, ≥ 32 ký tự)</label><input type="password" id="zalo-api-key-admin" placeholder="Để trống để giữ nguyên..." autocomplete="off"></div>
+        </div>
+        <div class="flex flex-wrap gap-2" style="margin-bottom:14px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveZaloGatewayConfigAdmin()"><i class="bi bi-save2"></i> Lưu cấu hình Zalo</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="flushZaloQueue()"><i class="bi bi-send-check"></i> Chạy hàng đợi ngay</button>
         </div>
         <div class="flex gap-2">
-          <input type="text" id="zalo-test-phone" placeholder="SĐT kiểm thử (ZALO_TEST_RECIPIENT_PHONE)..." style="flex:1;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="sendZaloTest()">Gửi thử Zalo</button>
+          <input type="text" id="zalo-test-phone" placeholder="Nhập SĐT kiểm thử đã cấu hình ở trên..." style="flex:1;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="sendZaloTest()"><i class="bi bi-send"></i> Gửi thử Zalo</button>
         </div>
       </div>
     </section>
@@ -1149,19 +1161,19 @@
   <div id="toast"></div>
   <div id="loader"><div><i class="bi bi-arrow-repeat" style="font-size:28px;color:var(--ap-blue);"></i><div class="fw-700 mt-1">Đang xử lý...</div></div></div>
 
-  <script src="/config.js?v=5.3.1"></script>
-  <script defer src="/js/utils.js?v=5.3.1"></script>
-  <script defer src="/js/api.js?v=5.3.1"></script>
-  <script defer src="/js/router.js?v=5.3.1"></script>
-  <script defer src="/js/exam-tree.js?v=5.3.1"></script>
-  <script defer src="/js/tuition-print.js?v=5.3.1"></script>
-  <script defer src="/js/parent.js?v=5.3.1"></script>
-  <script defer src="/js/student-portal.js?v=5.3.1"></script>
-  <script defer src="/js/admin-core.js?v=5.3.1"></script>
-  <script defer src="/js/admin-accounts.js?v=5.3.1"></script>
-  <script defer src="/js/admin-scores.js?v=5.3.1"></script>
-  <script defer src="/js/admin-reports.js?v=5.3.1"></script>
-  <script defer src="/js/admin-documents.js?v=5.3.1"></script>
-  <script defer src="/js/main.js?v=5.3.1"></script>
+  <script src="/config.js?v=5.3.2"></script>
+  <script defer src="/js/utils.js?v=5.3.2"></script>
+  <script defer src="/js/api.js?v=5.3.2"></script>
+  <script defer src="/js/router.js?v=5.3.2"></script>
+  <script defer src="/js/exam-tree.js?v=5.3.2"></script>
+  <script defer src="/js/tuition-print.js?v=5.3.2"></script>
+  <script defer src="/js/parent.js?v=5.3.2"></script>
+  <script defer src="/js/student-portal.js?v=5.3.2"></script>
+  <script defer src="/js/admin-core.js?v=5.3.2"></script>
+  <script defer src="/js/admin-accounts.js?v=5.3.2"></script>
+  <script defer src="/js/admin-scores.js?v=5.3.2"></script>
+  <script defer src="/js/admin-reports.js?v=5.3.2"></script>
+  <script defer src="/js/admin-documents.js?v=5.3.2"></script>
+  <script defer src="/js/main.js?v=5.3.2"></script>
 </body>
 </html>

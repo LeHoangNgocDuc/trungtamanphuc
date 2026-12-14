@@ -800,7 +800,28 @@ async function markStudentPaid(studentId, method, defaultAmount, studentName = '
     await callAPI('markAsPaid', { id: studentId, month, year, method, amount: defaultAmount }, 'POST');
     clearClientApiCache();
     showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${displayName}.`);
-    await Promise.all([loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()]);
+    const tasks = [loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()];
+    if (typeof loadTeacherOverviewMetrics === 'function') tasks.push(loadTeacherOverviewMetrics(true));
+    await Promise.all(tasks);
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
+}
+
+async function syncStagingTuitionFromProdAdmin() {
+  if (!confirm('Bổ sung các dòng Học phí (Tuition, TuitionRecords) & Lịch học còn thiếu từ Sheet chính sang Sheet hiện tại?\nThao tác chỉ ĐỌC Sheet chính và không ghi đè dữ liệu mới bạn vừa nhập.')) return;
+  loading(true);
+  try {
+    const res = await callAPI('syncStagingTuitionFromProd', {}, 'POST');
+    clearClientApiCache();
+    const results = Array.isArray(res?.data?.results) ? res.data.results : [];
+    const detailText = results.map(r => `${r.sheet}: +${Number(r.added_rows || 0)} dòng`).join(' • ');
+    showToast(detailText ? `Đồng bộ xong (${detailText})` : 'Đã đồng bộ dữ liệu học phí & lịch học.');
+    const tasks = [loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()];
+    if (typeof loadTeacherOverviewMetrics === 'function') tasks.push(loadTeacherOverviewMetrics(true));
+    await Promise.all(tasks);
   } catch (err) {
     showError(err);
   } finally {
@@ -1324,24 +1345,57 @@ async function loadZaloDiagnostics() {
   try {
     const res = await callAPI('getZaloDiagnostics', {}, 'GET');
     const d = res?.data;
-    if (!d) return;
+    if (!d) return null;
     const urlEl = document.getElementById('zalo-gateway-url-admin');
     const modeEl = document.getElementById('zalo-auth-mode-admin');
+    const phoneCfgEl = document.getElementById('zalo-test-phone-config');
+    const testPhoneEl = document.getElementById('zalo-test-phone');
     const infoEl = document.getElementById('zalo-diag-summary');
     if (urlEl && d.gateway_url) urlEl.value = d.gateway_url;
     if (modeEl && d.auth_mode) modeEl.value = d.auth_mode;
+    if (phoneCfgEl && d.test_phone) phoneCfgEl.value = d.test_phone;
+    if (testPhoneEl && !testPhoneEl.value && d.test_phone) testPhoneEl.value = d.test_phone;
     if (infoEl) {
-      infoEl.textContent = `${d.message || ''} (Auth: ${d.auth_mode || 'strict'} • Browser: ${d.browser_alive ? 'OK' : 'Off'})`;
+      const connBadge = d.gateway_reachable
+        ? (d.zalo_authenticated ? '<span class="badge badge-success">Sẵn sàng</span>' : '<span class="badge badge-warning">Cần kiểm tra QR/Zalo</span>')
+        : '<span class="badge badge-danger">Chưa kết nối</span>';
+      const triggerTxt = d.parent_queue_trigger ? 'Trigger hàng đợi: Bật' : 'Trigger hàng đợi: Chưa bật';
+      infoEl.innerHTML = `${connBadge} <span>${escapeHtml(d.message || '')}</span> <span class="text-muted">(Chế độ: <strong>${escapeHtml(d.auth_mode || 'simple')}</strong> • Browser: ${d.browser_alive ? 'OK' : 'Off'} • ${triggerTxt})</span>`;
     }
-  } catch (_e) { /* optional */ }
+    return d;
+  } catch (_e) { return null; }
+}
+
+async function checkZaloDiagnosticsNow() {
+  loading(true);
+  try {
+    const [d] = await Promise.all([loadZaloDiagnostics(), loadZaloQueueStatus()]);
+    if (d && d.gateway_reachable && d.zalo_authenticated) {
+      showToast(d.message || 'Zalo Gateway đang hoạt động tốt!');
+    } else if (d) {
+      showToast(d.message || 'Gateway chưa sẵn sàng.', 'warning');
+    }
+  } catch (err) {
+    showError(err);
+  } finally {
+    loading(false);
+  }
 }
 
 async function saveZaloGatewayConfigAdmin() {
   const gatewayUrl = document.getElementById('zalo-gateway-url-admin')?.value.trim() || '';
-  const authMode = document.getElementById('zalo-auth-mode-admin')?.value || 'strict';
+  const authMode = document.getElementById('zalo-auth-mode-admin')?.value || 'simple';
+  const apiKey = document.getElementById('zalo-api-key-admin')?.value.trim() || '';
+  const testPhone = document.getElementById('zalo-test-phone-config')?.value.trim() || '';
+  const payload = { gateway_url: gatewayUrl, auth_mode: authMode, test_phone: testPhone };
+  if (apiKey) payload.api_key = apiKey;
   loading(true);
   try {
-    await callAPI('saveZaloGatewayConfig', { gateway_url: gatewayUrl, auth_mode: authMode }, 'POST');
+    await callAPI('saveZaloGatewayConfig', payload, 'POST');
+    const keyInp = document.getElementById('zalo-api-key-admin');
+    if (keyInp) keyInp.value = '';
+    const testPhoneInp = document.getElementById('zalo-test-phone');
+    if (testPhoneInp && testPhone) testPhoneInp.value = testPhone;
     showToast(`Đã lưu cấu hình Zalo Gateway (chế độ ${authMode}).`);
     await loadZaloDiagnostics();
   } catch (err) {

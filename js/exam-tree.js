@@ -48,9 +48,11 @@ function saveExamTreeExpandedSet_(mode, set) {
 function ensureAutoExpandExamTree_(mode, treeData) {
   if (!treeData) return;
   const set = getExamTreeExpandedSet_(mode);
-  if (set.size === 0 && treeData.autoExpandNodeKey) {
-    set.add(treeData.autoExpandNodeKey);
-    saveExamTreeExpandedSet_(mode, set);
+  if (set.size === 0) {
+    if (treeData.autoExpandNodeKey) set.add(treeData.autoExpandNodeKey);
+    const tracks = Array.isArray(treeData.tree?.specialTracks) ? treeData.tree.specialTracks : [];
+    tracks.forEach(tr => { if (tr && tr.nodeKey) set.add(tr.nodeKey); });
+    if (set.size > 0) saveExamTreeExpandedSet_(mode, set);
   }
 }
 
@@ -285,15 +287,23 @@ function examMatchesTreeFilter_(ex, st) {
   if (st.statusFilter === 'done' && ex.statusCode !== 'done' && ex.statusCode !== 'pending_release') return false;
   if (st.statusFilter === 'undone' && (ex.statusCode === 'done' || ex.statusCode === 'pending_release' || ex.statusCode === 'exempt')) return false;
   if (st.statusFilter === 'mandatory_pending' && (!ex.isRequired || ex.isExempt || ex.statusCode === 'done' || ex.statusCode === 'pending_release')) return false;
-  if (st.categoryFilter === 'regular' && ex.contentCategory !== 'regular') return false;
-  if (st.categoryFilter === 'periodic' && ex.contentCategory !== 'periodic') return false;
+  const isSpecialTrack = ex.grade === 'TS10' || ex.grade === 'TNTHPT';
+  if (st.categoryFilter === 'regular' && (isSpecialTrack || ex.contentCategory !== 'regular')) return false;
+  if (st.categoryFilter === 'periodic' && (isSpecialTrack || ex.contentCategory !== 'periodic')) return false;
+  if (st.categoryFilter === 'special' && !isSpecialTrack) return false;
   if (st.chapterFilter) {
-    if (ex.contentCategory === 'regular' && ex.chapterName !== st.chapterFilter) return false;
-    if (ex.contentCategory === 'periodic' && ex.periodicTerm !== st.chapterFilter) return false;
+    if (st.chapterFilter.startsWith('special:')) {
+      if (`special:${ex.grade}` !== st.chapterFilter) return false;
+    } else {
+      if (isSpecialTrack) return false;
+      if (ex.contentCategory === 'regular' && ex.chapterName !== st.chapterFilter) return false;
+      if (ex.contentCategory === 'periodic' && ex.periodicTerm !== st.chapterFilter) return false;
+      if (ex.contentCategory === 'unclassified') return false;
+    }
   }
   if (st.search) {
     const q = normalizeSearchVietnamese_(st.search);
-    const hay = normalizeSearchVietnamese_([ex.title, ex.examCode, ex.chapterName, ex.lessonName, ex.periodicTerm].join(' '));
+    const hay = normalizeSearchVietnamese_([ex.title, ex.examCode, ex.chapterName, ex.lessonName, ex.periodicTerm, ex.grade].join(' '));
     if (!hay.includes(q)) return false;
   }
   return true;
@@ -359,11 +369,13 @@ function renderUnifiedExamTreeWorkspace_(containerId, treeData, opts) {
   const tree = treeData.tree || { regular: [], periodic: [], unclassified: [] };
   const regularNodes = Array.isArray(tree.regular) ? tree.regular : [];
   const periodicNodes = Array.isArray(tree.periodic) ? tree.periodic : [];
+  const specialTracks = Array.isArray(tree.specialTracks) ? tree.specialTracks : [];
   const unclassifiedNodes = Array.isArray(tree.unclassified) ? tree.unclassified : [];
 
   const chapterOpts = [
     ...regularNodes.map(c => ({ v: c.chapterName, lbl: `Chương ${c.chapterNumber}: ${c.chapterName}` })),
-    ...periodicNodes.map(p => ({ v: p.term, lbl: p.label }))
+    ...periodicNodes.map(p => ({ v: p.term, lbl: p.label })),
+    ...specialTracks.map(tr => ({ v: tr.nodeKey, lbl: tr.label }))
   ];
 
   // Build Regular HTML
@@ -431,8 +443,35 @@ function renderUnifiedExamTreeWorkspace_(containerId, treeData, opts) {
       </div>`;
   }
 
+  // Build Special Exam-Prep Tracks (TS10 for Grade 9, TNTHPTQG for Grade 12)
+  let specialHtml = '';
+  for (const tr of specialTracks) {
+    const matched = (tr.exams || []).filter(ex => examMatchesTreeFilter_(ex, st));
+    if (!matched.length) continue;
+    const isOpen = expandedSet.has(tr.nodeKey) || Boolean(st.search) || st.statusFilter !== 'all' || st.categoryFilter === 'special';
+    const undoneCount = Math.max(0, Number(tr.totalExams || 0) - Number(tr.completedExams || 0));
+    specialHtml += `
+      <div class="ap-tree-node">
+        <button type="button" class="ap-tree-chap-head special" onclick="toggleExamTreeNode_('${mode}','${escapeJsSingle(tr.nodeKey)}','${escapeJsSingle(container.id)}')">
+          <div class="ap-tree-chap-title">
+            <i class="bi ${isOpen ? 'bi-chevron-down' : 'bi-chevron-right'}"></i>
+            <span>${escapeHtml(tr.label)}</span>
+          </div>
+          <div class="ap-tree-chap-counts">
+            <span class="ap-count-pill done">${tr.completedExams}/${tr.totalExams} đã làm</span>
+            ${undoneCount > 0 ? `<span class="ap-count-pill pending">${undoneCount} chưa làm</span>` : ''}
+          </div>
+        </button>
+        <div class="ap-tree-chap-body" style="display:${isOpen ? 'block' : 'none'};">
+          ${matched.map(ex => renderTreeExamRowHtml_(ex, mode, st.portalToken)).join('')}
+        </div>
+      </div>`;
+  }
+
   const unclassMatched = unclassifiedNodes.filter(ex => examMatchesTreeFilter_(ex, st));
   const otherHistory = Array.isArray(treeData.otherGradeHistory) ? treeData.otherGradeHistory : [];
+  const headingTitle = tree.displayTitle || tree.gradeLabel || '';
+  const prepHeadingLabel = specialTracks.map(tr => tr.shortLabel).join(' / ');
 
   container.innerHTML = `
     <div class="ap-exam-workspace" data-tree-container="${escapeHtml(container.id)}">
@@ -443,7 +482,7 @@ function renderUnifiedExamTreeWorkspace_(containerId, treeData, opts) {
       <div class="ap-tree-panel">
         <div class="ap-tree-toolbar">
           <div>
-            <h4 class="ap-tree-heading"><i class="bi bi-diagram-3-fill"></i> CÂY ĐỀ ${escapeHtml(String(tree.gradeLabel || '').toUpperCase())}</h4>
+            <h4 class="ap-tree-heading"><i class="bi bi-diagram-3-fill"></i> CÂY ĐỀ ${escapeHtml(String(headingTitle).toUpperCase())}</h4>
             <div class="mini-note">Nguồn chính thức từ anphuckiemtra.vercel.app • Giữ đầy đủ đề đã làm và chưa làm</div>
           </div>
           <div class="ap-tree-expand-btns">
@@ -470,15 +509,17 @@ function renderUnifiedExamTreeWorkspace_(containerId, treeData, opts) {
           ${[
             { k: 'all', lbl: 'Mọi hình thức' },
             { k: 'regular', lbl: 'Kiểm tra thường xuyên' },
-            { k: 'periodic', lbl: 'Kiểm tra định kỳ' }
-          ].map(f => `<button type="button" class="ap-chip ${st.categoryFilter === f.k ? 'active-blue' : ''}" onclick="setExamTreeCatFilter_('${mode}','${f.k}','${escapeJsSingle(container.id)}')">${f.lbl}</button>`).join('')}
+            { k: 'periodic', lbl: 'Kiểm tra định kỳ' },
+            ...(specialTracks.length ? [{ k: 'special', lbl: `Luyện thi ${prepHeadingLabel}` }] : [])
+          ].map(f => `<button type="button" class="ap-chip ${st.categoryFilter === f.k ? 'active-blue' : ''}" onclick="setExamTreeCatFilter_('${mode}','${f.k}','${escapeJsSingle(container.id)}')">${escapeHtml(f.lbl)}</button>`).join('')}
         </div>
 
         <div class="ap-tree-groups">
           ${regularHtml ? `<div class="ap-tree-group-label">A. KIỂM TRA THƯỜNG XUYÊN</div>${regularHtml}` : ''}
           ${periodicHtml ? `<div class="ap-tree-group-label">B. KIỂM TRA ĐỊNH KỲ</div>${periodicHtml}` : ''}
-          ${unclassMatched.length ? `<div class="ap-tree-group-label">C. ĐỀ BỔ SUNG KHÁC</div>${unclassMatched.map(ex => renderTreeExamRowHtml_(ex, mode, st.portalToken)).join('')}` : ''}
-          ${!regularHtml && !periodicHtml && !unclassMatched.length ? '<div class="portal-empty-state"><i class="bi bi-journal-x"></i><b>Không có đề nào khớp bộ lọc hoặc khối này chưa công bố đề.</b></div>' : ''}
+          ${specialHtml ? `<div class="ap-tree-group-label">C. LUYỆN THI ${escapeHtml(prepHeadingLabel)}</div>${specialHtml}` : ''}
+          ${unclassMatched.length ? `<div class="ap-tree-group-label">${specialHtml ? 'D' : 'C'}. ĐỀ BỔ SUNG KHÁC</div>${unclassMatched.map(ex => renderTreeExamRowHtml_(ex, mode, st.portalToken)).join('')}` : ''}
+          ${!regularHtml && !periodicHtml && !specialHtml && !unclassMatched.length ? '<div class="portal-empty-state"><i class="bi bi-journal-x"></i><b>Không có đề nào khớp bộ lọc hoặc khối này chưa công bố đề.</b></div>' : ''}
         </div>
       </div>
 
@@ -517,6 +558,7 @@ function expandAllExamTreeNodes_(mode, expand, containerId) {
   if (expand && data?.tree) {
     (data.tree.regular || []).forEach(c => set.add(c.nodeKey));
     (data.tree.periodic || []).forEach(p => set.add(p.nodeKey));
+    (data.tree.specialTracks || []).forEach(tr => set.add(tr.nodeKey));
   }
   saveExamTreeExpandedSet_(mode, set);
   renderUnifiedExamTreeWorkspace_(containerId, null, { mode });
