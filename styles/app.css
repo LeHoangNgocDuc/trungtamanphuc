@@ -1755,3 +1755,71 @@ tbody tr:hover { background: #f6faff; }
 }
 @media (max-width: 350px) { .dashboard-stats-top { grid-template-columns: 1fr; } }
 #toast { pointer-events: none; }
+
+/* ========================================================================== */
+/* V5.6 UPDATE: ZALO TRUNG TAM THONG BAO, DIALOGS, CONTAINER QUEUE TABLE      */
+/* ========================================================================== */
+.att-pill[data-val="P"].active { background: #ffedd5; border-color: #f97316; color: #9a3412; }
+.att-pill[data-val="K"].active { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+.dd-bottom-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+.zalo-hub-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.zalo-hub-card { background: #fff; border: 1px solid var(--ap-line); border-radius: 13px; padding: 11px 13px; display: flex; flex-direction: column; justify-content: space-between; min-height: 76px; }
+.zalo-hub-card span { font-size: 11px; font-weight: 700; color: var(--ap-muted); text-transform: uppercase; letter-spacing: 0.35px; }
+.zalo-hub-card strong { font-size: 22px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; color: var(--ap-navy-deep); }
+.zalo-hub-card.waiting strong { color: var(--ap-blue); }
+.zalo-hub-card.processing strong { color: #0284c7; }
+.zalo-hub-card.sent strong { color: var(--ap-emerald); }
+.zalo-hub-card.failed strong { color: var(--ap-danger); }
+.zalo-hub-card.review strong { color: #b45309; }
+
+.zalo-filters-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.zalo-filters-bar select, .zalo-filters-bar input { width: 100%; min-width: 0; }
+
+.table-wrapper { container-type: inline-size; max-inline-size: 100%; overflow: auto; border: 1px solid var(--ap-line); border-radius: 13px; background: #fff; }
+.zalo-queue-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.zalo-queue-table thead th { position: sticky; top: 0; z-index: 2; background: #f1f5f9; color: var(--ap-navy-deep); font-weight: 800; text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--ap-line); white-space: nowrap; }
+.zalo-queue-table tbody td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.zalo-queue-table tbody tr:last-child td { border-bottom: 0; }
+.zalo-queue-table .zalo-row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+@container (width < 640px) {
+  .zalo-queue-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .zalo-queue-table, .zalo-queue-table tbody, .zalo-queue-table tr, .zalo-queue-table td { display: block; width: 100%; }
+  .zalo-queue-table tbody tr { border-bottom: 2px solid #e2e8f0; padding: 8px 10px; }
+  .zalo-queue-table tbody td { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-bottom: 1px dashed #f1f5f9; align-items: center; }
+  .zalo-queue-table tbody td::before { content: attr(data-label); font-size: 11px; font-weight: 800; color: var(--ap-muted); text-transform: uppercase; }
+}
+
+/* Native accessible dialogs */
+dialog.ap-native-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(88vh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ap-ink);
+  box-shadow: 0 24px 48px rgba(7, 38, 79, 0.24);
+  overflow: hidden;
+}
+dialog.ap-native-dialog:modal { overscroll-behavior: contain; display: flex; flex-direction: column; }
+dialog.ap-native-dialog::backdrop { background: rgba(7, 38, 79, 0.56); overflow: hidden; }
+.ap-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--ap-line); background: #f8fafd; }
+.ap-dialog-head h3 { margin: 0; font-size: 16px; color: var(--ap-navy-deep); }
+.ap-dialog-body { padding: 14px 18px; overflow: auto; font-size: 13.5px; line-height: 1.55; flex: 1; }
+.ap-dialog-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--ap-line); background: #f8fafc; margin: 0; }
+.att-preview-item { padding: 10px 12px; border: 1px solid var(--ap-line); border-radius: 11px; background: #fbfdff; margin-bottom: 9px; }
+.att-preview-msg { margin-top: 6px; padding: 8px 10px; background: #eff6ff; border-radius: 8px; font-size: 13px; color: #1e3a8a; }
+
+@media (max-width: 960px) {
+  .zalo-hub-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .zalo-filters-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .zalo-hub-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .zalo-filters-bar { grid-template-columns: 1fr; }
+  .dd-bottom-actions { width: 100%; }
+  .dd-bottom-actions .btn { flex: 1 1 100%; justify-content: center; min-height: 44px; }
+}

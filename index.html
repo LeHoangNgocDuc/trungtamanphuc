@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/styles/tokens.css?v=5.5.0">
-  <link rel="stylesheet" href="/styles/app.css?v=5.5.0">
+  <link rel="stylesheet" href="/styles/tokens.css?v=5.6.0">
+  <link rel="stylesheet" href="/styles/app.css?v=5.6.0">
 </head>
 <body>
   <div id="v5-config-banner" class="config-banner" style="display:none;"></div>
@@ -110,7 +110,7 @@
           <a href="tel:0972466347"><i class="bi bi-telephone-fill" aria-hidden="true"></i> Hỗ trợ: 0972.466.347</a>
           <a href="https://zalo.me/0972466347" target="_blank" rel="noopener"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i> Zalo Trung tâm</a>
         </div>
-        <div>© 2026 Trung tâm Toán An Phúc • Bảo mật tách biệt theo vai trò • Phiên bản V5.5</div>
+        <div>© 2026 Trung tâm Toán An Phúc • Bảo mật tách biệt theo vai trò • Phiên bản V5.6</div>
       </footer>
     </div>
   </section>
@@ -240,7 +240,7 @@
         <div class="logo-box"><img src="/logo-web.jpg" alt="Logo Trung tâm Toán An Phúc"></div>
         <div>
           <div class="brand-title">TRUNG TÂM TOÁN AN PHÚC — CỔNG GIÁO VIÊN</div>
-          <div class="brand-slogan">Vững kiến thức. Chắc tương lai. • Phiên bản V5.5</div>
+          <div class="brand-slogan">Vững kiến thức. Chắc tương lai. • Phiên bản V5.6</div>
         </div>
       </div>
       <div class="header-right">
@@ -287,7 +287,7 @@
           <button type="button" role="tab" aria-selected="false" class="tab" data-tab="tl" onclick="changeTab('tl', this)"><i class="bi bi-calendar-week"></i><span>Phát tài liệu &amp; Thời khóa biểu</span></button>
 
           <div class="nav-group-label">Giao tiếp và hệ thống</div>
-          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="zalo" onclick="changeTab('zalo', this)"><i class="bi bi-chat-dots-fill"></i><span>Zalo – Thông báo</span></button>
+          <button type="button" role="tab" aria-selected="false" class="tab" data-tab="zalo" onclick="changeTab('zalo', this)"><i class="bi bi-chat-dots-fill"></i><span>Zalo – Trung tâm thông báo</span></button>
           <button type="button" role="tab" aria-selected="false" class="tab" data-tab="st" onclick="changeTab('st', this)"><i class="bi bi-gear"></i><span>Cài đặt</span></button>
 
           <div class="nav-group-label">Công cụ độc lập</div>
@@ -411,8 +411,8 @@
                   <div>
                     <label class="text-xs fw-700 text-muted" for="ov-zalo-mode-select">Chế độ xác thực</label>
                     <select id="ov-zalo-mode-select" style="width:100%;margin-top:4px;">
-                      <option value="simple" selected>simple (mặc định theo Gateway máy trung tâm)</option>
-                      <option value="strict">strict (yêu cầu khóa API Key ≥ 32 ký tự)</option>
+                      <option value="strict" selected>strict (bắt buộc API Key + /auth-check ≥ 32 ký tự)</option>
+                      <option value="simple">simple (mạng nội bộ không yêu cầu khóa — không khuyến nghị)</option>
                     </select>
                   </div>
                   <div>
@@ -509,15 +509,26 @@
             <span class="dd-dot" aria-hidden="true">·</span>
             <span>Có mặt <strong class="text-success" id="dd-cnt-present">0</strong></span>
             <span class="dd-dot" aria-hidden="true">·</span>
-            <span>Vắng <strong class="text-danger" id="dd-cnt-absent">0</strong></span>
+            <span>Vắng CP <strong style="color:#c2410c;" id="dd-cnt-p">0</strong></span>
             <span class="dd-dot" aria-hidden="true">·</span>
+            <span>Vắng KP <strong class="text-danger" id="dd-cnt-k">0</strong></span>
+            <span class="dd-dot" aria-hidden="true">·</span>
+            <span style="display:none;">Vắng <strong id="dd-cnt-absent">0</strong></span>
             <span>Trễ <strong class="text-warning" id="dd-cnt-late">0</strong></span>
             <span class="dd-dot" aria-hidden="true">·</span>
             <span>Chưa điểm danh <strong id="dd-cnt-unmarked">0</strong></span>
           </div>
-          <button type="button" id="dd-save-btn" class="btn btn-success dd-save-btn" onclick="saveAttendanceClass()">
-            <i class="bi bi-cloud-check-fill"></i> <span>Lưu và báo Zalo</span>
-          </button>
+          <div class="dd-bottom-actions">
+            <button type="button" id="dd-preview-btn" class="btn btn-outline btn-sm" onclick="openAttendancePreviewModal()">
+              <i class="bi bi-eye"></i> <span>Xem trước tin Zalo</span>
+            </button>
+            <button type="button" id="dd-save-only-btn" class="btn btn-outline btn-sm" onclick="saveAttendanceClass(false)">
+              <i class="bi bi-save2"></i> <span>Chỉ lưu</span>
+            </button>
+            <button type="button" id="dd-save-btn" class="btn btn-success dd-save-btn" onclick="saveAttendanceClass(true)">
+              <i class="bi bi-cloud-check-fill"></i> <span>LƯU ĐIỂM DANH &amp; BÁO ZALO</span>
+            </button>
+          </div>
         </div>
 
         <!-- KẾT QUẢ LƯU NGAY TẠI LỚP (KHÔNG NHẢY TRANG) -->
@@ -1020,21 +1031,34 @@
       <div class="sub-card" style="margin-top:0;">
         <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:10px;">
           <div class="flex items-center gap-2 flex-wrap">
-            <h3 style="font-size:16px;margin:0;"><i class="bi bi-chat-dots-fill"></i> Zalo Gateway, Theo dõi từng tin &amp; Kiểm thử</h3>
+            <h3 style="font-size:17px;margin:0;"><i class="bi bi-chat-dots-fill"></i> ZALO – TRUNG TÂM THÔNG BÁO</h3>
             <span id="zalo-tab-conn-badge" class="badge badge-muted">Chưa kiểm tra</span>
+            <span id="zalo-tab-fp-badge" class="badge badge-muted" style="font-family:monospace;font-size:11px;">Key: —</span>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="btn btn-sm btn-outline" onclick="checkZaloDiagnosticsNow()"><i class="bi bi-activity"></i> Kiểm tra kết nối</button>
-            <button type="button" class="btn btn-sm btn-primary" onclick="flushZaloQueue()"><i class="bi bi-send-check"></i> Chạy hàng đợi ngay</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="openUnreachableZaloModal()"><i class="bi bi-exclamation-triangle"></i> HS lỗi / thiếu SĐT Zalo</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="switchZaloViewMode('queue')"><i class="bi bi-list-task"></i> Xem hàng đợi</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="flushZaloQueue()"><i class="bi bi-send-check"></i> Xử lý hàng đợi</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="switchZaloViewMode('history')"><i class="bi bi-clock-history"></i> Xem lịch sử</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="sendZaloTestSafe()"><i class="bi bi-shield-check"></i> Gửi thử an toàn</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="openUnreachableZaloModal()"><i class="bi bi-exclamation-triangle"></i> HS thiếu SĐT Zalo</button>
           </div>
         </div>
-        <div id="zalo-queue-box" style="margin-bottom:10px;"></div>
+
+        <div class="zalo-hub-cards" aria-label="Thống kê trạng thái tin nhắn Zalo">
+          <div class="zalo-hub-card waiting"><span>Tin đang chờ</span><strong id="zt-cnt-waiting">0</strong></div>
+          <div class="zalo-hub-card processing"><span>Đang xử lý</span><strong id="zt-cnt-processing">0</strong></div>
+          <div class="zalo-hub-card sent"><span>Xác nhận gửi</span><strong id="zt-cnt-sent">0</strong></div>
+          <div class="zalo-hub-card failed"><span>Lỗi trước khi gửi</span><strong id="zt-cnt-failed">0</strong></div>
+          <div class="zalo-hub-card review"><span>Cần kiểm tra thủ công</span><strong id="zt-cnt-review">0</strong></div>
+        </div>
+
+        <div id="zalo-queue-box" style="display:none;"></div>
         <div id="zalo-diag-summary" class="text-xs text-muted" style="margin-bottom:12px;"></div>
 
-        <details class="zalo-config-disclosure" open style="margin-bottom:14px;">
+        <details class="zalo-config-disclosure" style="margin-bottom:14px;">
           <summary class="zalo-config-summary">
-            <span class="zalo-config-summary-text"><i class="bi bi-sliders"></i> Cấu hình Gateway (URL đầy đủ, chế độ xác thực &amp; số kiểm thử)</span>
+            <span class="zalo-config-summary-text"><i class="bi bi-sliders"></i> Cấu hình Gateway &amp; Chẩn đoán 8 điểm (URL, API Key, SĐT kiểm thử)</span>
             <span class="zalo-config-chevron" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
           </summary>
           <div class="zalo-config-body">
@@ -1042,14 +1066,14 @@
               <label for="zalo-gateway-url-admin">URL Zalo Gateway (HTTPS ngrok — chuyển tiếp về http://localhost:5000)</label>
               <div class="flex gap-2 flex-wrap">
                 <input type="url" id="zalo-gateway-url-admin" value="https://pummel-crumb-ferret.ngrok-free.dev" placeholder="https://pummel-crumb-ferret.ngrok-free.dev" style="flex:1;min-width:240px;font-family:monospace;" spellcheck="false">
-                <button type="button" class="btn btn-sm btn-outline" onclick="copyFullZaloGatewayUrl('zalo-gateway-url-admin')"><i class="bi bi-clipboard"></i> Sao chép toàn bộ URL</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="copyFullZaloGatewayUrl('zalo-gateway-url-admin')"><i class="bi bi-clipboard"></i> Sao chép URL</button>
               </div>
             </div>
             <div class="row">
               <label for="zalo-auth-mode-admin">Chế độ xác thực Gateway</label>
               <select id="zalo-auth-mode-admin">
-                <option value="simple" selected>simple — Mặc định theo Gateway máy trung tâm (api_zalo.py / ngrok)</option>
-                <option value="strict">strict — Bắt buộc API Key + /auth-check (≥ 32 ký tự)</option>
+                <option value="strict" selected>strict — Bắt buộc API Key + /auth-check (≥ 32 ký tự)</option>
+                <option value="simple">simple — Mặc định cũ không yêu cầu API Key</option>
               </select>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;">
@@ -1058,7 +1082,7 @@
             </div>
             <div class="zalo-ngrok-hint" style="margin-bottom:12px;">
               <i class="bi bi-info-circle-fill"></i>
-              <span><strong>Lưu ý khi đổi miền ngrok:</strong> Nếu ngrok cấp tên miền mới, hãy dán URL mới vào ô trên rồi bấm <b>Lưu cấu hình Zalo</b>, đồng thời cập nhật <code>Zalo_Auto\khoi_dong.bat</code> và <code>Zalo_Auto\zalo_gateway_config.json</code> trên máy Windows trung tâm.</span>
+              <span><strong>Khi xoay vòng khóa hoặc đổi ngrok:</strong> Cập nhật <code>Zalo_Auto\.env</code> trên máy Windows trung tâm (qua <code>Zalo_Auto\kiem_tra_he_thong.bat</code>) và đồng bộ Script Properties trên Google Apps Script. Không lưu khóa bí mật trong mã nguồn JS.</span>
             </div>
             <div class="flex flex-wrap gap-2" style="margin-bottom:12px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="saveZaloGatewayConfigAdmin()"><i class="bi bi-save2"></i> Lưu cấu hình Zalo</button>
@@ -1072,14 +1096,53 @@
 
         <div>
           <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:8px;">
-            <h4 style="font-size:14.5px;margin:0;color:var(--ap-navy-deep);"><i class="bi bi-journal-check"></i> Trạng thái từng tin gần nhất trong hàng đợi</h4>
-            <button type="button" class="btn btn-xs btn-outline" onclick="loadZaloQueueStatus()"><i class="bi bi-arrow-clockwise"></i> Làm mới danh sách tin</button>
+            <h4 id="zalo-table-heading" style="font-size:14.5px;margin:0;color:var(--ap-navy-deep);"><i class="bi bi-journal-check"></i> Bảng hàng đợi &amp; Theo dõi từng tin</h4>
+            <button type="button" class="btn btn-xs btn-outline" onclick="loadZaloQueueTable()"><i class="bi bi-arrow-clockwise"></i> Làm mới danh sách</button>
           </div>
-          <div class="table-responsive">
-            <table>
-              <thead><tr><th>Mã tin</th><th>Học sinh &amp; Loại tin</th><th>Trạng thái gửi</th><th>Lần thử / Cập nhật cuối</th><th>Chi tiết phản hồi</th></tr></thead>
+
+          <div class="zalo-filters-bar">
+            <select id="zalo-f-status" aria-label="Lọc theo trạng thái" onchange="loadZaloQueueTable()">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="PENDING">PENDING (Đang chờ)</option>
+              <option value="PROCESSING">PROCESSING (Đang xử lý)</option>
+              <option value="WAITING_GATEWAY">WAITING_GATEWAY (Chờ Gateway)</option>
+              <option value="FAILED_PRE_SEND">FAILED_PRE_SEND (Lỗi trước gửi)</option>
+              <option value="REVIEW_REQUIRED">REVIEW_REQUIRED (Cần kiểm tra)</option>
+              <option value="SENT_CONFIRMED">SENT_CONFIRMED (Xác nhận gửi)</option>
+              <option value="DUPLICATE_SKIPPED">DUPLICATE_SKIPPED (Bỏ qua trùng)</option>
+              <option value="CANCELLED">CANCELLED (Đã hủy)</option>
+            </select>
+            <select id="zalo-f-class" aria-label="Lọc theo lớp" onchange="loadZaloQueueTable()">
+              <option value="">Tất cả lớp</option>
+            </select>
+            <select id="zalo-f-type" aria-label="Lọc theo loại thông báo" onchange="loadZaloQueueTable()">
+              <option value="">Tất cả loại tin</option>
+              <option value="ATTENDANCE">Điểm danh</option>
+              <option value="TUITION">Học phí</option>
+              <option value="SCORE">Điểm số / Score Studio</option>
+              <option value="TEST">Kiểm thử hệ thống</option>
+            </select>
+            <input type="date" id="zalo-f-date" aria-label="Lọc theo ngày tạo" onchange="loadZaloQueueTable()">
+          </div>
+
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="Bảng hàng đợi thông báo Zalo">
+            <table class="zalo-queue-table">
+              <thead>
+                <tr>
+                  <th style="width:44px;">STT</th>
+                  <th>Học sinh</th>
+                  <th>Lớp</th>
+                  <th>Người nhận</th>
+                  <th>Loại thông báo</th>
+                  <th>Thời gian tạo</th>
+                  <th>Trạng thái</th>
+                  <th style="width:68px;">Số lần thử</th>
+                  <th>Nguyên nhân lỗi</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
               <tbody id="zalo-recent-logs-body">
-                <tr><td colspan="5" class="text-center text-muted py-3">Đang tải danh sách theo dõi từng tin...</td></tr>
+                <tr><td colspan="10" class="text-center text-muted py-3">Đang tải bảng hàng đợi Zalo...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1401,23 +1464,59 @@
     </div>
   </div>
 
+  <dialog id="dialog-att-preview" class="ap-native-dialog" aria-labelledby="dialog-att-preview-title">
+    <div class="ap-dialog-head">
+      <h3 id="dialog-att-preview-title"><i class="bi bi-eye"></i> Xem trước nội dung tin Zalo điểm danh</h3>
+      <form method="dialog"><button type="submit" class="btn btn-xs btn-outline" aria-label="Đóng hộp thoại">Đóng</button></form>
+    </div>
+    <div class="ap-dialog-body" id="dialog-att-preview-body"></div>
+    <form method="dialog" class="ap-dialog-foot">
+      <button type="submit" class="btn btn-sm btn-outline">Đóng</button>
+      <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('dialog-att-preview').close();saveAttendanceClass(false);">Chỉ lưu</button>
+      <button type="button" class="btn btn-sm btn-success" autofocus onclick="document.getElementById('dialog-att-preview').close();saveAttendanceClass(true);"><i class="bi bi-cloud-check-fill"></i> Xác nhận Lưu &amp; Báo Zalo</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-zalo-detail" class="ap-native-dialog" aria-labelledby="dialog-zalo-detail-title">
+    <div class="ap-dialog-head">
+      <h3 id="dialog-zalo-detail-title"><i class="bi bi-info-circle"></i> Chi tiết chẩn đoán tin nhắn</h3>
+      <form method="dialog"><button type="submit" class="btn btn-xs btn-outline" aria-label="Đóng hộp thoại">Đóng</button></form>
+    </div>
+    <div class="ap-dialog-body" id="dialog-zalo-detail-body"></div>
+    <form method="dialog" class="ap-dialog-foot">
+      <button type="submit" class="btn btn-sm btn-primary" autofocus>Đóng</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-zalo-review" class="ap-native-dialog" aria-labelledby="dialog-zalo-review-title">
+    <div class="ap-dialog-head">
+      <h3 id="dialog-zalo-review-title"><i class="bi bi-shield-exclamation"></i> Kiểm tra thủ công tin REVIEW_REQUIRED</h3>
+      <form method="dialog"><button type="submit" class="btn btn-xs btn-outline" aria-label="Đóng hộp thoại">Đóng</button></form>
+    </div>
+    <div class="ap-dialog-body" id="dialog-zalo-review-body"></div>
+    <form method="dialog" class="ap-dialog-foot">
+      <button type="submit" class="btn btn-sm btn-outline">Hủy</button>
+      <button type="button" class="btn btn-sm btn-warning" id="dialog-zalo-review-confirm-btn" autofocus onclick="confirmReleaseReviewedZaloItem()">Đã kiểm tra Zalo — Cho phép gửi lại 1 tin này</button>
+    </form>
+  </dialog>
+
   <div id="toast"></div>
   <div id="loader"><div><i class="bi bi-arrow-repeat" style="font-size:28px;color:var(--ap-blue);"></i><div class="fw-700 mt-1">Đang xử lý...</div></div></div>
 
-  <script src="/config.js?v=5.5.0"></script>
-  <script defer src="/js/utils.js?v=5.5.0"></script>
-  <script defer src="/js/api.js?v=5.5.0"></script>
-  <script defer src="/js/router.js?v=5.5.0"></script>
-  <script defer src="/js/exam-tree.js?v=5.5.0"></script>
-  <script defer src="/js/tuition-print.js?v=5.5.0"></script>
-  <script defer src="/js/parent.js?v=5.5.0"></script>
-  <script defer src="/js/student-portal.js?v=5.5.0"></script>
-  <script defer src="/js/admin-core.js?v=5.5.0"></script>
-  <script defer src="/js/admin-v55.js?v=5.5.1"></script>
-  <script defer src="/js/admin-accounts.js?v=5.5.0"></script>
-  <script defer src="/js/admin-scores.js?v=5.5.0"></script>
-  <script defer src="/js/admin-reports.js?v=5.5.0"></script>
-  <script defer src="/js/admin-documents.js?v=5.5.0"></script>
-  <script defer src="/js/main.js?v=5.5.0"></script>
+  <script src="/config.js?v=5.6.0"></script>
+  <script defer src="/js/utils.js?v=5.6.0"></script>
+  <script defer src="/js/api.js?v=5.6.0"></script>
+  <script defer src="/js/router.js?v=5.6.0"></script>
+  <script defer src="/js/exam-tree.js?v=5.6.0"></script>
+  <script defer src="/js/tuition-print.js?v=5.6.0"></script>
+  <script defer src="/js/parent.js?v=5.6.0"></script>
+  <script defer src="/js/student-portal.js?v=5.6.0"></script>
+  <script defer src="/js/admin-core.js?v=5.6.0"></script>
+  <script defer src="/js/admin-v55.js?v=5.6.0"></script>
+  <script defer src="/js/admin-accounts.js?v=5.6.0"></script>
+  <script defer src="/js/admin-scores.js?v=5.6.0"></script>
+  <script defer src="/js/admin-reports.js?v=5.6.0"></script>
+  <script defer src="/js/admin-documents.js?v=5.6.0"></script>
+  <script defer src="/js/main.js?v=5.6.0"></script>
 </body>
 </html>

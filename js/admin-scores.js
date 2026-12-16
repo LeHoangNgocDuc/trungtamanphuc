@@ -508,19 +508,43 @@ async function pollScoreMediaStatus_(jobId) {
     const d = res?.data;
     if (!d) return;
     updateScoreMediaStatusBadge_(d);
-    if (['SENT', 'FAILED', 'PARTIAL', 'UNKNOWN'].includes(String(d.status || '').toUpperCase())) {
+    const st = String(d.status || '').toUpperCase();
+    if (['SENT', 'SENT_CONFIRMED', 'FAILED', 'FAILED_PRE_SEND', 'PARTIAL', 'UNKNOWN', 'REVIEW_REQUIRED', 'CANCELLED'].includes(st)) {
       clearInterval(window.SCORE_MEDIA_STATE.pollTimer);
       window.SCORE_MEDIA_STATE.pollTimer = null;
     }
   } catch (_e) { /* retry next tick */ }
 }
 
+function scoreCompBadge_(label, val) {
+  const s = String(val || '').toUpperCase();
+  if (!s || s === 'NONE' || s === 'NOT_REQUESTED') return '';
+  const cls = (s === 'SENT_CONFIRMED' || s === 'SENT') ? 'badge-success' : (s === 'FAILED_PRE_SEND' || s === 'FAILED') ? 'badge-danger' : 'badge-warning';
+  const txt = (s === 'SENT_CONFIRMED' || s === 'SENT') ? 'OK' : s === 'FAILED_PRE_SEND' ? 'Lỗi trước gửi' : s === 'REVIEW_REQUIRED' ? 'Cần kiểm tra' : s;
+  return `<span class="badge ${cls}" style="font-size:11px;">${escapeHtml(label)}: ${escapeHtml(txt)}</span>`;
+}
+
 function updateScoreMediaStatusBadge_(d) {
   const el = document.getElementById('sm-status-box');
   if (!el) return;
   const st = String(d.status || '').toUpperCase();
-  const cls = st === 'SENT' ? 'badge-success' : st === 'FAILED' ? 'badge-danger' : 'badge-warning';
-  el.innerHTML = `<span class="badge ${cls}">${escapeHtml(st)}</span> ${d.last_error ? `<span class="text-xs text-danger ml-2">${escapeHtml(d.last_error)}</span>` : ''}`;
+  const cls = (st === 'SENT' || st === 'SENT_CONFIRMED') ? 'badge-success'
+    : (st === 'FAILED' || st === 'FAILED_PRE_SEND') ? 'badge-danger'
+    : (st === 'REVIEW_REQUIRED' || st === 'UNKNOWN' || st === 'PARTIAL') ? 'badge-warning'
+    : 'badge-info';
+  const labelMap = {
+    SENT: 'Đã gửi', SENT_CONFIRMED: 'Đã xác nhận gửi',
+    FAILED: 'Thất bại', FAILED_PRE_SEND: 'Lỗi trước gửi',
+    REVIEW_REQUIRED: 'Cần kiểm tra thủ công', UNKNOWN: 'Cần kiểm tra',
+    PARTIAL: 'Gửi một phần', QUEUED: 'Đang chờ gửi', PROCESSING: 'Đang xử lý'
+  };
+  const compHtml = [
+    scoreCompBadge_('Text', d.text_status),
+    scoreCompBadge_('PNG', d.png_status),
+    scoreCompBadge_('Excel', d.excel_status)
+  ].filter(Boolean).join(' ');
+  const errTxt = d.last_error_public || d.last_error || '';
+  el.innerHTML = `<span class="badge ${cls}">${escapeHtml(labelMap[st] || st)}</span> ${compHtml} ${errTxt ? `<span class="text-xs text-danger ml-2">${escapeHtml(errTxt)}</span>` : ''}`;
 }
 
 function copyScoreSummaryText() {

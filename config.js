@@ -1,18 +1,18 @@
-// Cấu hình AN PHÚC EDUCATION V5.5
+// Cấu hình AN PHÚC EDUCATION V5.6
 // Ghi chú bảo mật: Không lưu API Key bí mật tại file JavaScript công khai.
-// Khóa riêng (nếu dùng strict) và SĐT học sinh thật chỉ lưu tại Google Apps Script (Script Properties / Sheets).
+// Khóa riêng và SĐT học sinh thật chỉ lưu tại Google Apps Script (Script Properties / Sheets) và Zalo_Auto/.env.
 window.ANPHUC_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbxnBt7C3AJ-VCCFV2BM6lP9a0mJQyHx2CgqK6YQWrC8mtwdakSiaLh9f8DqzmHkmPxl/exec',
-  VERSION: 'V5.5',
-  EXPECTED_API_BUILD: 'ANPHUC_V55_ATTENDANCE_ZALO_20261214',
+  VERSION: 'V5.6',
+  EXPECTED_API_BUILD: 'ANPHUC_V56_ZALO_RECOVERY_20261216',
   SMART_GEOMETRY_URL: './smart-hinh-hoc/',
   SMART_GEOMETRY_CLASSIC_URL: './smart-hinh-hoc/classic.html',
   ZALO_GATEWAY_DEFAULTS: {
     GATEWAY_URL: 'https://pummel-crumb-ferret.ngrok-free.dev',
-    AUTH_MODE: 'simple',
+    AUTH_MODE: 'strict',
     LOCAL_FORWARD_URL: 'http://localhost:5000',
     TEST_RECIPIENT_PHONE: '0972466347',
-    CONFIG_SOURCE_NOTE: 'Zalo_Auto/khoi_dong.bat + zalo_gateway_config.json + Apps Script ScriptProperties'
+    CONFIG_SOURCE_NOTE: 'Zalo_Auto/.env + Zalo_Auto/khoi_dong.bat + Apps Script ScriptProperties'
   },
   CENTER_INFO: {
     name: 'TRUNG TÂM TOÁN AN PHÚC',

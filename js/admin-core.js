@@ -624,13 +624,16 @@ async function loadTuitionStatus() {
       const paused = isStudentPaused(r);
       const amount = (exempt || paused) ? 0 : Number(r.amount || r.custom_fee || 0);
       const canSelectUnpaid = !paid && !exempt && !paused;
+      const partial = !paid && !!r.is_partial;
       const methodBadge = paid
         ? `<span class="badge badge-success">${escapeHtml(r.method === 'TM' ? 'Tiền mặt' : r.method === 'CK' ? 'Chuyển khoản' : r.method || 'Đã thu')}</span>`
         : paused
           ? '<span class="badge badge-warning">Nghỉ tạm thời</span>'
           : exempt
             ? '<span class="badge badge-info">Miễn học phí</span>'
-            : '<span class="badge badge-danger">Chưa đóng</span>';
+            : partial
+              ? `<span class="badge badge-warning">Đóng 1 phần · còn ${formatMoneyVN(r.remaining_amount || amount)}</span>`
+              : '<span class="badge badge-danger">Chưa đóng</span>';
       const actionHtml = (!paid && (exempt || paused))
         ? ''
         : (!paid ? `
@@ -932,7 +935,11 @@ async function sendBulkTuitionZalo() {
   try {
     const res = await callAPI('sendBulkTuitionReminders', { month, year, grade, className }, 'POST');
     const d = res?.data || {};
-    showToast(`Đã xếp hàng ${d.queued ?? 0} tin nhắc học phí (Bỏ qua ${d.skipped ?? 0} đã đóng).`);
+    const parts = [`Đã xếp ${d.queued ?? 0} tin nhắc học phí`];
+    const dup = Number(d.duplicate_skipped ?? d.duplicate ?? 0);
+    if (dup) parts.push(`bỏ qua ${dup} tin trùng`);
+    if (Number(d.skipped || 0)) parts.push(`${d.skipped} em đã đóng / miễn`);
+    showToast(parts.join(' · ') + '.');
     loadDashboardStats();
   } catch (err) {
     showError(err);
