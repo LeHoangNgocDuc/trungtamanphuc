@@ -651,6 +651,17 @@
         </div>
       </div>
 
+      <div class="hp-subtabs" role="tablist" aria-label="Phân mục học phí">
+        <button type="button" id="hp-subtab-tuition" role="tab" aria-selected="true" class="hp-subtab" onclick="switchTuitionSubTab('tuition')">
+          <i class="bi bi-table"></i> <span>Bảng thu học phí &amp; Lịch sử</span>
+        </button>
+        <button type="button" id="hp-subtab-claims" role="tab" aria-selected="false" tabindex="-1" class="hp-subtab" onclick="switchTuitionSubTab('claims')">
+          <i class="bi bi-receipt-cutoff"></i> <span>Ảnh chuyển khoản &amp; Đối soát</span>
+          <span id="hp-claims-tab-badge" class="hp-subtab-badge" style="display:none;">0</span>
+        </button>
+      </div>
+
+      <div id="hp-panel-tuition" role="tabpanel" aria-labelledby="hp-subtab-tuition">
       <div id="hp-auto-status-box" class="tuition-auto-card" style="margin-bottom:14px;"></div>
 
       <!-- B. Thống kê nhanh -->
@@ -665,6 +676,7 @@
         <select id="hp-filter-status" aria-label="Trạng thái học phí" onchange="loadTuitionStatus()">
           <option value="">Tất cả trạng thái</option>
           <option value="UNPAID">Chưa đóng</option>
+          <option value="PARTIAL">Đóng một phần</option>
           <option value="PAID">Đã đóng</option>
           <option value="EXEMPT">Miễn học phí</option>
           <option value="PAUSED">Nghỉ tạm thời</option>
@@ -715,6 +727,64 @@
           <table>
             <thead><tr><th>Kỳ phí</th><th>Học sinh &amp; Lớp</th><th class="text-right">Số tiền</th><th>Hình thức</th><th>Ngày thu</th><th>Nguồn</th></tr></thead>
             <tbody id="hp-hist-body"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <div id="hp-panel-claims" role="tabpanel" aria-labelledby="hp-subtab-claims" hidden>
+        <div class="claim-kpi-grid" aria-label="Thống kê ảnh chuyển khoản và đối soát">
+          <div class="zalo-hub-card"><span>Ảnh vừa nhận</span><strong id="clm-kpi-received">0</strong></div>
+          <div class="zalo-hub-card review"><span>Chờ đối soát</span><strong id="clm-kpi-pending">0</strong></div>
+          <div class="zalo-hub-card sent"><span>Đã xác nhận</span><strong id="clm-kpi-verified">0</strong></div>
+          <div class="zalo-hub-card waiting"><span>Cần bổ sung</span><strong id="clm-kpi-needs">0</strong></div>
+          <div class="zalo-hub-card failed"><span>Nghi trùng</span><strong id="clm-kpi-duplicate">0</strong></div>
+          <div class="zalo-hub-card processing"><span>Biên lai chờ Zalo</span><strong id="clm-kpi-receipts">0</strong></div>
+        </div>
+
+        <div class="toolbar hp-filter-card" style="margin-top:12px;">
+          <select id="clm-filter-status" aria-label="Lọc trạng thái hồ sơ" onchange="loadPaymentClaims()">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="PENDING_RECONCILIATION">Chờ đối soát</option>
+            <option value="NEEDS_MATCHING">Cần bổ sung / chưa rõ HS</option>
+            <option value="VERIFIED">Đã xác nhận</option>
+            <option value="DUPLICATE">Nghi trùng</option>
+            <option value="REJECTED">Đã từ chối</option>
+            <option value="ERROR">Lỗi xử lý</option>
+          </select>
+          <select id="clm-filter-grade" aria-label="Lọc khối" onchange="loadPaymentClaims()">
+            <option value="">Tất cả khối</option>
+            <option value="6">Khối 6</option><option value="7">Khối 7</option><option value="8">Khối 8</option>
+            <option value="9">Khối 9</option><option value="10">Khối 10</option><option value="11">Khối 11</option><option value="12">Khối 12</option>
+          </select>
+          <select id="clm-filter-class" aria-label="Lọc lớp" onchange="loadPaymentClaims()">
+            <option value="">Tất cả lớp</option>
+            <option value="A">Lớp A</option><option value="B">Lớp B</option><option value="C">Lớp C</option><option value="Chung">Chung</option>
+          </select>
+          <select id="clm-filter-month" aria-label="Lọc tháng" onchange="loadPaymentClaims()"><option value="">Mọi tháng</option></select>
+          <select id="clm-filter-year" aria-label="Lọc năm" onchange="loadPaymentClaims()"><option value="">Mọi năm</option></select>
+          <input type="text" id="clm-filter-term" placeholder="Tìm phụ huynh / học sinh / mã GD..." style="flex:1;min-width:190px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadPaymentClaims()"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Danh sách hồ sơ ảnh chuyển khoản">
+          <table class="zalo-queue-table">
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Phụ huynh gửi</th>
+                <th>Học sinh liên quan</th>
+                <th>Lớp</th>
+                <th class="text-right">Số tiền AI</th>
+                <th>Kỳ học phí</th>
+                <th>Mã giao dịch</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="clm-table-body">
+              <tr><td colspan="9" class="text-center text-muted py-4">Bấm tab "Ảnh chuyển khoản &amp; Đối soát" để tải danh sách.</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
@@ -1052,6 +1122,146 @@
           <div class="zalo-hub-card failed"><span>Lỗi trước khi gửi</span><strong id="zt-cnt-failed">0</strong></div>
           <div class="zalo-hub-card review"><span>Cần kiểm tra thủ công</span><strong id="zt-cnt-review">0</strong></div>
         </div>
+
+        <div id="zalo-bot-status-card" class="bot-status-card" style="margin-bottom:14px;">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong><i class="bi bi-robot"></i> Bot Zalo ZCA-JS (Z1.0)</strong>
+              <span id="zbot-online-badge" class="badge badge-muted">Chưa kiểm tra</span>
+              <span id="zbot-listener-badge" class="badge badge-muted">Listener</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="zbot-sender-mode-select" class="text-xs fw-700">Worker gửi:</label>
+              <select id="zbot-sender-mode-select" style="min-height:32px;padding:2px 8px;font-size:12.5px;">
+                <option value="LEGACY_PYTHON">LEGACY_PYTHON (Dự phòng cũ)</option>
+                <option value="ZCA_NODE">ZCA_NODE (Bot Node.js Z1.0)</option>
+                <option value="DISABLED">DISABLED (Tạm tắt gửi)</option>
+              </select>
+              <button type="button" class="btn btn-xs btn-primary" onclick="saveZaloSenderModeUI()">Lưu chế độ</button>
+              <button type="button" class="btn btn-xs btn-outline" onclick="loadZaloBotStatusPanel()"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+          </div>
+          <div id="zbot-security-alert" class="text-xs text-danger mt-1" style="display:none;font-weight:700;"></div>
+          <div class="bot-status-meta">
+            <span>Kết nối gần nhất: <strong id="zbot-last-hb">—</strong></span>
+            <span>Tin chờ: <strong id="zbot-waiting-cnt">0</strong></span>
+            <span>Lỗi trước gửi: <strong id="zbot-failed-cnt">0</strong></span>
+            <span>Cần kiểm tra: <strong id="zbot-review-cnt">0</strong></span>
+            <span>Ảnh CK đã nhận: <strong id="zbot-images-cnt">0</strong></span>
+            <span>Khóa Bot FP: <code id="zbot-secret-fp">—</code></span>
+          </div>
+        </div>
+
+        <div class="zcb-panel-card" style="margin-bottom:14px;">
+          <div class="flex items-center justify-between flex-wrap gap-2" style="margin-bottom:8px;">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h4 id="zcb-req-heading" style="font-size:14.5px;margin:0;color:var(--ap-navy-deep);"><i class="bi bi-person-check-fill"></i> Yêu cầu liên kết Zalo phụ huynh</h4>
+              <span id="zcb-req-pending-badge" class="badge badge-muted">0 chờ duyệt</span>
+            </div>
+            <button type="button" class="btn btn-xs btn-outline" onclick="loadZaloChatbotAdminPanels()"><i class="bi bi-arrow-clockwise"></i> Làm mới</button>
+          </div>
+          <div id="zcb-req-status" role="status" aria-live="polite" style="margin-bottom:6px;"></div>
+          <div class="table-wrapper zcb-table-wrap" tabindex="0" role="region" aria-labelledby="zcb-req-heading">
+            <table class="zcb-resp-table zcb-req-table">
+              <thead>
+                <tr>
+                  <th>Học sinh</th>
+                  <th>Lớp</th>
+                  <th>Tài khoản Zalo</th>
+                  <th>Thời gian</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="zcb-requests-body">
+                <tr><td colspan="6" class="text-center text-muted py-3">Đang tải yêu cầu liên kết...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details class="zalo-config-disclosure" style="margin-top:10px;">
+            <summary class="zalo-config-summary">
+              <span class="zalo-config-summary-text"><i class="bi bi-link-45deg"></i> Danh sách liên kết Zalo phụ huynh đang hoạt động</span>
+              <span class="zalo-config-chevron" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
+            </summary>
+            <div class="zalo-config-body">
+              <div class="table-wrapper zcb-table-wrap" tabindex="0" role="region" aria-label="Liên kết Zalo phụ huynh đang hoạt động">
+                <table class="zcb-resp-table zcb-links-table">
+                  <thead>
+                    <tr>
+                      <th>Học sinh</th>
+                      <th>Lớp</th>
+                      <th>Zalo ID</th>
+                      <th>Ngày duyệt</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="zcb-active-links-body">
+                    <tr><td colspan="5" class="text-center text-muted py-3">Đang tải...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <details id="zcb-teacher-details" class="zalo-config-disclosure" style="margin-bottom:14px;">
+          <summary class="zalo-config-summary">
+            <span class="zalo-config-summary-text"><i class="bi bi-shield-lock-fill"></i> Quản lý quyền Chatbot Giáo viên (TEACHER_MODE)</span>
+            <span class="zalo-config-chevron" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
+          </summary>
+          <div class="zalo-config-body">
+            <form id="zcb-teacher-form" class="zcb-teacher-form" aria-labelledby="zcb-teacher-form-title" method="POST">
+              <input type="hidden" name="teacher_id" value="">
+              <h5 id="zcb-teacher-form-title" style="margin:0 0 8px;font-size:13.5px;color:var(--ap-navy-deep);">Thêm / cập nhật giáo viên được phép tra cứu</h5>
+              <div class="zcb-form-grid">
+                <div class="zcb-field">
+                  <label for="zcb-t-name">Tên giáo viên <span aria-hidden="true">*</span></label>
+                  <input type="text" id="zcb-t-name" name="teacher_name" required maxlength="100" autocomplete="name">
+                </div>
+                <div class="zcb-field">
+                  <label for="zcb-t-phone">SĐT đăng ký</label>
+                  <input type="tel" id="zcb-t-phone" name="registered_phone" inputmode="numeric" maxlength="15" autocomplete="tel">
+                </div>
+                <div class="zcb-field">
+                  <label for="zcb-t-zuid">Zalo User ID đã xác minh <span aria-hidden="true">*</span></label>
+                  <input type="text" id="zcb-t-zuid" name="zalo_user_id" required maxlength="60" autocorrect="off" autocapitalize="none" spellcheck="false">
+                </div>
+                <div class="zcb-field">
+                  <label for="zcb-t-classes">Lớp phụ trách (vd: 7A, 7B, 8A hoặc *) <span aria-hidden="true">*</span></label>
+                  <input type="text" id="zcb-t-classes" name="allowed_class_ids" required maxlength="120" autocorrect="off" spellcheck="false">
+                </div>
+                <div class="zcb-field">
+                  <label for="zcb-t-role">Vai trò</label>
+                  <select id="zcb-t-role" name="role">
+                    <option value="TEACHER">TEACHER (chỉ tra cứu lớp phụ trách)</option>
+                    <option value="ADMIN">ADMIN (quản trị &amp; ghi nhanh)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap" style="margin-top:8px;">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-save"></i> Lưu quyền giáo viên</button>
+                <div id="zcb-teacher-status" role="status" aria-live="polite"></div>
+              </div>
+            </form>
+            <div class="table-wrapper zcb-table-wrap" tabindex="0" role="region" aria-label="Danh sách giáo viên được cấp quyền Chatbot" style="margin-top:12px;">
+              <table class="zcb-resp-table zcb-teachers-table">
+                <thead>
+                  <tr>
+                    <th>Giáo viên</th>
+                    <th>SĐT</th>
+                    <th>Zalo User ID</th>
+                    <th>Lớp phụ trách</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="zcb-teachers-body">
+                  <tr><td colspan="6" class="text-center text-muted py-3">Đang tải danh sách giáo viên...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
 
         <div id="zalo-queue-box" style="display:none;"></div>
         <div id="zalo-diag-summary" class="text-xs text-muted" style="margin-bottom:12px;"></div>
@@ -1500,6 +1710,14 @@
     </form>
   </dialog>
 
+  <dialog id="dialog-payment-claim-detail" class="ap-native-dialog ap-claim-dialog" closedby="any" aria-labelledby="dialog-claim-title">
+    <div class="ap-dialog-head">
+      <h3 id="dialog-claim-title"><i class="bi bi-receipt-cutoff"></i> Chi tiết ảnh chuyển khoản &amp; Đối soát học phí</h3>
+      <form method="dialog"><button type="submit" class="btn btn-xs btn-outline" aria-label="Đóng hộp thoại">Đóng</button></form>
+    </div>
+    <div class="ap-dialog-body" id="dialog-claim-body"></div>
+  </dialog>
+
   <div id="toast"></div>
   <div id="loader"><div><i class="bi bi-arrow-repeat" style="font-size:28px;color:var(--ap-blue);"></i><div class="fw-700 mt-1">Đang xử lý...</div></div></div>
 
@@ -1513,6 +1731,8 @@
   <script defer src="/js/student-portal.js?v=5.6.0"></script>
   <script defer src="/js/admin-core.js?v=5.6.0"></script>
   <script defer src="/js/admin-v55.js?v=5.6.0"></script>
+  <script defer src="/js/admin-payment-claims.js?v=5.7.0"></script>
+  <script defer src="/js/admin-zalo-chatbot.js?v=5.8.0"></script>
   <script defer src="/js/admin-accounts.js?v=5.6.0"></script>
   <script defer src="/js/admin-scores.js?v=5.6.0"></script>
   <script defer src="/js/admin-reports.js?v=5.6.0"></script>

@@ -157,7 +157,9 @@ async function changeTab(tabId, btnEl) {
   } else if (tabId === 'ex') {
     await loadExamIntegrationTab(false);
   } else if (tabId === 'hp') {
-    await Promise.all([loadTuitionStatus(), loadTuitionAutoStatus(), loadTuitionHistory()]);
+    const tasks = [loadTuitionStatus(), loadTuitionAutoStatus(), loadTuitionHistory()];
+    if (typeof refreshPaymentClaimsBadge === 'function') tasks.push(refreshPaymentClaimsBadge());
+    await Promise.all(tasks);
   } else if (tabId === 'lib') {
     if (typeof initAdminDocumentsTab === 'function') await initAdminDocumentsTab();
   } else if (tabId === 'tl') {
@@ -591,7 +593,8 @@ async function loadTuitionStatus() {
     }
 
     if (statusFilter === 'PAID') rows = rows.filter(r => r.is_paid);
-    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid && !isStudentFeeExempt(r) && !isStudentPaused(r));
+    if (statusFilter === 'PARTIAL') rows = rows.filter(r => !r.is_paid && !!r.is_partial);
+    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid && !r.is_partial && !isStudentFeeExempt(r) && !isStudentPaused(r));
     if (statusFilter === 'EXEMPT') rows = rows.filter(r => isStudentFeeExempt(r));
     if (statusFilter === 'PAUSED') rows = rows.filter(r => isStudentPaused(r));
     rows.sort(compareVietnameseName);

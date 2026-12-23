@@ -471,6 +471,7 @@ async function loadZaloDiagnostics() {
     if (infoEl) infoEl.innerHTML = info;
     const note = document.getElementById('ov-zalo-diag-note');
     if (note) note.innerHTML = info;
+    if (typeof loadZaloBotStatusPanel === 'function') loadZaloBotStatusPanel();
     return d;
   } catch (_e) { setZaloConnBadges_('bad', 'Không kiểm tra được'); return null; }
 }
