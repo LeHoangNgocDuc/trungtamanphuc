@@ -654,7 +654,7 @@ async function loadTuitionStatus() {
             <div class="fw-700">${escapeHtml(r.name)}</div>
             <div class="text-xs text-muted">${escapeHtml(r.class_info)} • ${escapeHtml(r.parent_phone || r.zalo_name || 'Chưa có liên hệ')}</div>
           </td>
-          <td class="text-right num-col">${(exempt || paused) && !paid ? '<span class="text-xs text-muted">0 đ</span>' : `<strong>${formatMoneyVN(amount)}</strong>`}</td>
+          <td class="text-right num-col">${(exempt || paused) && !paid ? '<span class="text-xs text-muted">0 đ</span>' : (paid && Number(amount || 0) <= 0 ? '<span class="text-xs text-muted">—</span>' : `<strong>${formatMoneyVN(amount)}</strong>`)}</td>
           <td>${methodBadge}</td>
           <td class="text-xs text-muted">${escapeHtml(r.paid_at || '—')}</td>
           <td class="text-right">
@@ -788,7 +788,7 @@ async function loadTuitionHistory() {
           <div class="fw-700">${escapeHtml(it.name || 'Học sinh')}</div>
           <div class="text-xs text-muted">${escapeHtml(it.class_info || '—')}</div>
         </td>
-        <td class="text-right num-col"><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+        <td class="text-right num-col">${Number(it.amount || 0) > 0 ? `<strong>${formatMoneyVN(it.amount)}</strong>` : '<span class="text-xs text-muted">—</span>'}</td>
         <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
         <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
         <td class="text-xs text-muted">${escapeHtml(it.source || 'Tuition')}</td>
@@ -850,7 +850,7 @@ async function openStudentTuitionHistory(studentId, studentName) {
       : items.map(it => `
         <tr>
           <td><span class="badge badge-info">Tháng ${escapeHtml(it.period_label || '')}</span></td>
-          <td class="text-right num-col"><strong>${formatMoneyVN(it.amount || 0)}</strong></td>
+          <td class="text-right num-col">${Number(it.amount || 0) > 0 ? `<strong>${formatMoneyVN(it.amount)}</strong>` : '<span class="text-xs text-muted">—</span>'}</td>
           <td><span class="badge ${it.method === 'CK' ? 'badge-primary' : 'badge-success'}">${escapeHtml(it.method === 'CK' ? 'Chuyển khoản' : it.method === 'TM' ? 'Tiền mặt' : it.method || 'Đã thu')}</span></td>
           <td class="text-xs text-muted">${escapeHtml(it.paid_at || '—')}</td>
           <td class="text-xs text-muted">${escapeHtml(it.tuition_id || '')} ${it.source ? `(${escapeHtml(it.source)})` : ''}</td>
@@ -871,10 +871,10 @@ async function markStudentPaid(studentId, method, defaultAmount, studentName = '
   const year = document.getElementById('hp-year')?.value;
   const methodLabel = method === 'TM' ? 'Tiền mặt' : 'Chuyển khoản';
   const displayName = studentName || 'học sinh';
-  if (!confirm(`Xác nhận thu học phí T${month}/${year} cho ${displayName} bằng ${methodLabel} (${formatMoneyVN(defaultAmount)})?`)) return;
+  if (!confirm(`Xác nhận thu học phí T${month}/${year} cho ${displayName} bằng ${methodLabel}?`)) return;
   loading(true);
   try {
-    await callAPI('markAsPaid', { id: studentId, month, year, method, amount: defaultAmount }, 'POST');
+    await callAPI('markAsPaid', { id: studentId, month, year, method }, 'POST');
     clearClientApiCache();
     showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${displayName}.`);
     const tasks = [loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()];
