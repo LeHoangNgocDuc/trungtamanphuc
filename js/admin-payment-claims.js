@@ -45,8 +45,7 @@ function initClaimSubTabDates_() {
     for (let i = 1; i <= 12; i++) mSel.add(new Option(`Tháng ${i}`, String(i)));
   }
   if (ySel && ySel.options.length <= 1) {
-    const cy = new Date().getFullYear();
-    [cy - 1, cy, cy + 1].forEach((y) => ySel.add(new Option(String(y), String(y))));
+    populateSmartYearSelect('clm-filter-year', { includeAll: true, allLabel: 'Mọi năm', prefix: '', defaultCurrent: false, showHint: true });
   }
 }
 

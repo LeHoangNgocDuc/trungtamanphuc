@@ -172,6 +172,34 @@ function updateLop(sk, sl) {
   else l.add(new Option('Lớp Chung', 'Chung'));
 }
 
+function populateSmartYearSelect(selectId, opts = {}) {
+  const ys = document.getElementById(selectId);
+  if (!ys) return;
+  const includeAll = Boolean(opts.includeAll);
+  const allLabel = opts.allLabel || 'Mọi năm';
+  const prefix = opts.prefix || '';
+  const defaultCurrent = opts.defaultCurrent !== false;
+  const showHint = Boolean(opts.showHint);
+  const cy = new Date().getFullYear();
+  const years = [cy - 1, cy, cy + 1];
+
+  const prevVal = ys.value;
+  ys.innerHTML = '';
+  if (includeAll) {
+    ys.add(new Option(allLabel, ''));
+  }
+  years.forEach(y => {
+    const label = `${prefix}${y}${showHint && y === cy ? ' (Năm nay)' : ''}`;
+    ys.add(new Option(label, String(y)));
+  });
+
+  if (prevVal && (years.includes(Number(prevVal)) || (includeAll && prevVal === ''))) {
+    ys.value = prevVal;
+  } else {
+    ys.value = includeAll && !defaultCurrent ? '' : String(cy);
+  }
+}
+
 function initDateSel(mId, yId) {
   const ms = document.getElementById(mId);
   const ys = document.getElementById(yId);
@@ -180,11 +208,7 @@ function initDateSel(mId, yId) {
     ms.value = new Date().getMonth() + 1;
   }
   if (ys && ys.options.length === 0) {
-    const cy = new Date().getFullYear();
-    ys.add(new Option(cy, cy));
-    ys.add(new Option(cy - 1, cy - 1));
-    ys.add(new Option(cy + 1, cy + 1));
-    ys.value = cy;
+    populateSmartYearSelect(yId, { prefix: '', defaultCurrent: true, showHint: true });
   }
 }
 

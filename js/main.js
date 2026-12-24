@@ -42,11 +42,9 @@ function initSituationControls_() {
   const yearSel = document.getElementById('sit-year');
   const box = document.getElementById('sit-month-checks');
   const now = new Date();
-  const curY = now.getFullYear();
   const curM = now.getMonth() + 1;
   if (yearSel && yearSel.options.length === 0) {
-    [curY, curY - 1, curY + 1].forEach(y => yearSel.add(new Option(`Năm ${y}`, String(y))));
-    yearSel.value = String(curY);
+    populateSmartYearSelect('sit-year', { prefix: 'Năm ', defaultCurrent: true, showHint: true });
   }
   if (box && !box.children.length) {
     let html = '';
