@@ -594,24 +594,27 @@ async function loadTuitionStatus() {
 
     if (statusFilter === 'PAID') rows = rows.filter(r => r.is_paid);
     if (statusFilter === 'PARTIAL') rows = rows.filter(r => !r.is_paid && !!r.is_partial);
-    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid && !r.is_partial && !isStudentFeeExempt(r) && !isStudentPaused(r));
-    if (statusFilter === 'EXEMPT') rows = rows.filter(r => isStudentFeeExempt(r));
+    if (statusFilter === 'NEEDS_RECONCILIATION') rows = rows.filter(r => r.payment_status === 'NEEDS_RECONCILIATION');
+    if (statusFilter === 'UNPAID') rows = rows.filter(r => !r.is_paid && !r.is_partial && r.payment_status !== 'NEEDS_RECONCILIATION' && r.payment_status !== 'EXEMPT_OR_NOT_DUE' && !isStudentFeeExempt(r) && !isStudentPaused(r));
+    if (statusFilter === 'EXEMPT') rows = rows.filter(r => isStudentFeeExempt(r) || r.payment_status === 'EXEMPT_OR_NOT_DUE');
     if (statusFilter === 'PAUSED') rows = rows.filter(r => isStudentPaused(r));
     rows.sort(compareVietnameseName);
     window.currentTuitionRows = rows;
 
-    const billableRows = rows.filter(r => !isStudentFeeExempt(r) && !isStudentPaused(r));
-    const totalNeed = billableRows.reduce((s, r) => s + Number(r.custom_fee || r.amount || 0), 0);
-    const paidSum = rows.filter(r => r.is_paid).reduce((s, r) => s + Number(r.amount || 0), 0);
-    const unpaidCount = billableRows.filter(r => !r.is_paid).length;
-    const exemptCount = rows.filter(r => isStudentFeeExempt(r)).length;
+    const billableRows = rows.filter(r => r.payment_status !== 'EXEMPT_OR_NOT_DUE' && !isStudentFeeExempt(r) && !isStudentPaused(r));
+    const totalNeed = billableRows.reduce((s, r) => s + Number(r.expected_amount || r.custom_fee || r.amount || 0), 0);
+    const paidSum = rows.reduce((s, r) => s + Number(r.paid_amount ?? (r.is_paid ? r.amount : 0) ?? 0), 0);
+    const unpaidCount = billableRows.filter(r => r.payment_status === 'DEBT_VERIFIED' || r.payment_status === 'PARTIAL' || (!r.payment_status && !r.is_paid)).length;
+    const reconCount = rows.filter(r => r.payment_status === 'NEEDS_RECONCILIATION').length;
+    const exemptCount = rows.filter(r => isStudentFeeExempt(r) || r.payment_status === 'EXEMPT_OR_NOT_DUE').length;
     const pausedCount = rows.filter(r => isStudentPaused(r)).length;
     const elSum = document.getElementById('hp-summary-bar');
     if (elSum) {
       elSum.innerHTML = `
         <span>Tổng HS: <strong>${rows.length}</strong></span>
         <span>Chưa đóng: <strong class="text-danger">${unpaidCount}</strong></span>
-        ${exemptCount > 0 ? `<span>Miễn phí: <strong>${exemptCount}</strong></span>` : ''}
+        ${reconCount > 0 ? `<span>Cần đối soát: <strong class="text-warning">${reconCount}</strong></span>` : ''}
+        ${exemptCount > 0 ? `<span>Miễn / không phát sinh: <strong>${exemptCount}</strong></span>` : ''}
         ${pausedCount > 0 ? `<span>Nghỉ tạm thời: <strong>${pausedCount}</strong></span>` : ''}
         <span>Đã thu: <strong class="text-success">${formatMoneyVN(paidSum)}</strong> / ${formatMoneyVN(totalNeed)}</span>`;
     }
@@ -623,16 +626,20 @@ async function loadTuitionStatus() {
 
     tbody.innerHTML = rows.map((r, idx) => {
       const paid = !!r.is_paid;
-      const exempt = isStudentFeeExempt(r);
+      const needsRecon = r.payment_status === 'NEEDS_RECONCILIATION';
+      const exempt = isStudentFeeExempt(r) || r.payment_status === 'EXEMPT_OR_NOT_DUE';
       const paused = isStudentPaused(r);
-      const amount = (exempt || paused) ? 0 : Number(r.amount || r.custom_fee || 0);
-      const canSelectUnpaid = !paid && !exempt && !paused;
+      const amount = (exempt || paused) ? 0 : Number(r.remaining_amount ?? r.amount ?? r.custom_fee ?? 0);
+      const canSelectUnpaid = !paid && !needsRecon && !exempt && !paused && r.reminder_eligible !== false;
       const partial = !paid && !!r.is_partial;
-      const methodBadge = paid
-        ? `<span class="badge badge-success">${escapeHtml(r.method === 'TM' ? 'Tiền mặt' : r.method === 'CK' ? 'Chuyển khoản' : r.method || 'Đã thu')}</span>`
-        : paused
-          ? '<span class="badge badge-warning">Nghỉ tạm thời</span>'
-          : exempt
+      const reconTip = Array.isArray(r.block_reasons) && r.block_reasons.length ? r.block_reasons.join(', ') : '';
+      const methodBadge = needsRecon
+        ? `<span class="badge badge-warning" title="${escapeHtml(reconTip)}">Cần đối soát</span>`
+        : paid
+          ? `<span class="badge badge-success">${escapeHtml(r.method === 'TM' ? 'Tiền mặt' : r.method === 'CK' ? 'Chuyển khoản' : r.method || 'Đã thu')}</span>`
+          : paused
+            ? '<span class="badge badge-warning">Nghỉ tạm thời</span>'
+            : exempt
             ? '<span class="badge badge-info">Miễn học phí</span>'
             : partial
               ? `<span class="badge badge-warning">Đóng 1 phần · còn ${formatMoneyVN(r.remaining_amount || amount)}</span>`
@@ -867,22 +874,34 @@ function closeTuitionHistoryModal() {
 }
 
 async function markStudentPaid(studentId, method, defaultAmount, studentName = '') {
+  if (window.tuitionMarkPaidInFlight) return;
   const month = document.getElementById('hp-month')?.value;
   const year = document.getElementById('hp-year')?.value;
   const methodLabel = method === 'TM' ? 'Tiền mặt' : 'Chuyển khoản';
   const displayName = studentName || 'học sinh';
-  if (!confirm(`Xác nhận thu học phí T${month}/${year} cho ${displayName} bằng ${methodLabel}?`)) return;
+  const parsedAmt = Math.round(Number(defaultAmount || 0));
+  const rawAmt = prompt(`Số tiền thực nhận (số nguyên VND) cho ${displayName} kỳ T${month}/${year} (${methodLabel}):`, parsedAmt > 0 ? String(parsedAmt) : '');
+  if (rawAmt === null) return;
+  const amount = Number(String(rawAmt).replace(/[.,\s]/g, ''));
+  if (!Number.isInteger(amount) || amount <= 0) {
+    showToast('Số tiền phải là số nguyên VND > 0.', 'warning');
+    return;
+  }
+  if (!confirm(`Xác nhận thu ${formatMoneyVN(amount)} VNĐ học phí T${month}/${year} cho ${displayName} bằng ${methodLabel}?`)) return;
+  const clientRequestId = 'WEB_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+  window.tuitionMarkPaidInFlight = true;
   loading(true);
   try {
-    await callAPI('markAsPaid', { id: studentId, month, year, method }, 'POST');
+    await callAPI('markAsPaid', { id: studentId, month, year, method, amount, client_request_id: clientRequestId }, 'POST');
     clearClientApiCache();
-    showToast(`Đã ghi nhận thu học phí (${methodLabel}) cho ${displayName}.`);
+    showToast(`Đã ghi nhận và xác minh dòng sổ thu ${formatMoneyVN(amount)} VNĐ (${methodLabel}) cho ${displayName}.`);
     const tasks = [loadTuitionStatus(), loadTuitionHistory(), loadDashboardStats()];
     if (typeof loadTeacherOverviewMetrics === 'function') tasks.push(loadTeacherOverviewMetrics(true));
     await Promise.all(tasks);
   } catch (err) {
     showError(err);
   } finally {
+    window.tuitionMarkPaidInFlight = false;
     loading(false);
   }
 }
@@ -964,20 +983,68 @@ async function loadTuitionAutoStatus() {
     window.currentTuitionAutoStatus = a;
     const lastRunText = a.last_run ? `${a.last_run.today || ''} (${a.last_run.queued ?? 0} tin)` : 'Chưa chạy';
     const unreachCount = Number(u.total || 0);
+    const mode = String(a.mode || 'OFF').toUpperCase();
+    const lockedPeriod = String(a.allowed_period || '2026-12');
+    const modeClass = mode === 'ENABLED' ? 'badge-success' : mode === 'PREVIEW' ? 'badge-info' : 'badge-warning';
+    const modeLabel = mode === 'ENABLED' ? 'ĐANG BẬT' : mode === 'PREVIEW' ? 'XEM TRƯỚC' : 'ĐANG TẮT';
     box.innerHTML = `
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <span class="badge ${a.enabled ? 'badge-success' : 'badge-warning'}">Nhắc phí tự động ngày ${a.day || 25} (${a.enabled ? 'Đang bật' : 'Chưa bật trigger'})</span>
+          <span class="badge ${modeClass}">Nhắc phí (${modeLabel}) • Khóa kỳ ${escapeHtml(lockedPeriod)}</span>
           <span class="text-sm text-muted ml-2">Chạy gần nhất: <strong>${escapeHtml(lastRunText)}</strong></span>
           ${unreachCount > 0 ? `<span class="badge badge-danger ml-2">${unreachCount} HS lỗi/thiếu Zalo</span>` : ''}
         </div>
-        <div class="flex gap-2">
-          <button class="btn btn-sm btn-outline" onclick="openUnreachableZaloModal()">DS chưa gửi được Zalo (${unreachCount})</button>
-          <button class="btn btn-sm btn-primary" onclick="runTuitionAutoNow()">Chạy nhắc phí ngay</button>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-sm btn-outline" onclick="openTuitionReminderPreviewDialog('${escapeHtml(lockedPeriod)}')">Xem trước nhắc phí kỳ ${escapeHtml(lockedPeriod)}</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="openUnreachableZaloModal()">DS chưa gửi được Zalo (${unreachCount})</button>
+          <button type="button" class="btn btn-sm btn-primary" ${mode !== 'ENABLED' ? 'disabled title="Đang khóa an toàn ở chế độ ' + escapeHtml(mode) + '"' : ''} onclick="runTuitionAutoNow()">Chạy nhắc phí ngay</button>
         </div>
       </div>`;
   } catch (_e) {
     box.innerHTML = '<span class="text-sm text-muted">Không tải được trạng thái Module Nhắc phí tự động.</span>';
+  }
+}
+
+async function openTuitionReminderPreviewDialog(periodKey = '2026-12') {
+  const dlg = document.getElementById('dialog-tuition-reminder-preview');
+  const body = document.getElementById('dialog-tuition-reminder-preview-body');
+  if (!dlg || !body) return;
+  body.innerHTML = '<div class="text-center text-muted py-4">Đang tạo bản xem trước chỉ đọc (không tạo dòng Zalo)...</div>';
+  dlg.showModal();
+  try {
+    const res = await callAPI('previewTuitionReminders', { period_key: periodKey }, 'GET');
+    const d = res?.data || {};
+    const s = d.summary || {};
+    const items = Array.isArray(d.items) ? d.items : [];
+    const rowsHtml = items.slice(0, 150).map(item => `
+      <tr>
+        <td><code>${escapeHtml(item.student_id || '')}</code></td>
+        <td>${escapeHtml(item.period_key || '')}</td>
+        <td class="text-right">${formatMoneyVN(item.expected_amount || 0)}</td>
+        <td class="text-right">${formatMoneyVN(item.paid_amount || 0)}</td>
+        <td class="text-right"><strong>${formatMoneyVN(item.remaining_amount || 0)}</strong></td>
+        <td><span class="badge ${item.eligible ? 'badge-info' : (item.status === 'NEEDS_RECONCILIATION' ? 'badge-warning' : 'badge-secondary')}">${escapeHtml(item.status || '')}</span></td>
+        <td>${item.eligible ? '<span class="text-success">Đủ ĐK xem trước</span>' : escapeHtml((item.block_reasons || []).join(', ') || 'Đã bỏ qua')}</td>
+      </tr>`).join('');
+    body.innerHTML = `
+      <div class="mb-3 flex flex-wrap gap-2">
+        <span class="badge badge-info">CHẾ ĐỘ CHỈ ĐỌC — KHÔNG TẠO TIN ZALO</span>
+        <span class="badge badge-secondary">Kỳ khóa: ${escapeHtml(d.period_key || periodKey)}</span>
+        <span class="badge badge-secondary">Nguồn: ${escapeHtml(d.ledger_source || 'TUITION_ONLY')}</span>
+      </div>
+      <div class="mb-3 text-sm">
+        Tổng: <strong>${s.total || 0}</strong> · Đủ ĐK xem trước: <strong class="text-primary">${s.eligible || 0}</strong> ·
+        Đã đủ: <strong>${s.paid || 0}</strong> · Đóng 1 phần: <strong>${s.partial || 0}</strong> ·
+        Nợ đối soát: <strong>${s.debt_verified || 0}</strong> · Cần đối soát (chặn): <strong class="text-warning">${s.needs_reconciliation || 0}</strong>
+      </div>
+      <div style="overflow-x:auto;max-height:55vh;">
+        <table class="table table-sm">
+          <thead><tr><th>Mã HS</th><th>Kỳ</th><th class="text-right">Phải thu</th><th class="text-right">Đã ghi sổ</th><th class="text-right">Còn lại</th><th>Trạng thái</th><th>Kết luận / Lý do chặn</th></tr></thead>
+          <tbody>${rowsHtml || '<tr><td colspan="7" class="text-center text-muted py-3">Không có dữ liệu.</td></tr>'}</tbody>
+        </table>
+      </div>`;
+  } catch (err) {
+    body.innerHTML = `<div class="text-danger py-3">${escapeHtml(err?.message || String(err))}</div>`;
   }
 }
 

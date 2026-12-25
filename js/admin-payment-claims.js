@@ -374,6 +374,7 @@ async function confirmPaymentClaimUI(claimId) {
   if (btn) btn.disabled = true;
   loading(true);
   try {
+    const clientRequestId = 'CLAIM_' + claimId;
     const res = await callAPI('confirmPaymentClaim', {
       claim_id: claimId,
       student_id: studentId,
@@ -382,6 +383,7 @@ async function confirmPaymentClaimUI(claimId) {
       amount,
       method,
       transaction_ref: transactionRef,
+      client_request_id: clientRequestId,
       note,
       send_receipt: sendReceipt,
       receipt_target: receiptTarget,
